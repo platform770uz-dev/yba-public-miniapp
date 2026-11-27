@@ -160,6 +160,43 @@ textarea.in{min-height:72px;resize:vertical}
 .prog i{display:block;height:100%;background:var(--coral)}
 .me{background:var(--coral-s);border-radius:10px;padding-left:8px;padding-right:8px}
 a{color:var(--coral-t)}
+/* the bell */
+.topr{display:flex;align-items:center;gap:6px;flex:none}
+.bell{position:relative;width:36px;height:36px;border-radius:50%;border:0;background:var(--soft);display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.bell b{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--coral);color:#fff;font-size:11px;line-height:18px;text-align:center}
+.nt{display:flex;gap:10px;padding:10px 0;border-bottom:.5px solid var(--line);align-items:flex-start}
+.nt:last-child{border-bottom:0}
+.nt .ico{width:36px;height:36px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}
+.nt.new .ico{background:var(--coral-s)}
+.nt .t{flex:1;min-width:0}
+.nt .t b{display:block;font-size:14px}
+.nt .t p{margin:2px 0 0;font-size:13px;color:var(--ink2)}
+.nt .t small{font-size:11px;color:var(--faint)}
+/* sign-up */
+.ages{display:flex;flex-wrap:wrap;gap:6px}
+.ages button{border:.5px solid var(--line);background:#fff;border-radius:12px;min-width:44px;padding:8px 10px;font-size:15px}
+.ages button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.steps{display:flex;gap:6px}
+.steps i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.steps i.on{background:var(--coral)}
+/* money */
+.cards2{display:grid;grid-template-columns:1fr;gap:8px}
+.card .neg{color:#FF8A73}
+.card .row button{border:0;border-radius:12px;padding:7px 12px;font-size:13px;font-weight:600;background:#fff;color:var(--ink)}
+.coinc{border:1px solid #F6C7BC;background:#FFF8F6;border-radius:18px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.coinc strong{display:block;font-size:20px}
+.coinc small{display:block;font-size:12px;color:var(--muted)}
+.cardno{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--soft);border-radius:14px;padding:12px 14px}
+.cardno b{font-size:18px;letter-spacing:1px}
+.upl{position:relative;overflow:hidden}
+.upl input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.prev{width:100%;max-height:260px;object-fit:contain;border-radius:14px;background:var(--soft)}
+.rc{border:1px dashed #C7C7CC;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.rc .row span{color:var(--muted)}
+.rc .row b{text-align:right}
+.rc h3{margin:0;font-size:16px;text-align:center}
+.rc .amt{font-size:24px;font-weight:700;text-align:center;margin:4px 0}
+.chk-photo{width:72px;height:72px;border-radius:10px;object-fit:cover;background:var(--soft);flex:none}
 </style>
 </head>
 <body>
@@ -167,7 +204,7 @@ a{color:var(--coral-t)}
   <div class="load" id="loading"><div class="spin"></div><span>Super Ayiq uyg‘onmoqda…</span></div>
 
   <section class="view" id="v-home">
-    <div class="top"><div class="hi"><div class="ava" id="ava">S</div><span id="hello">Salom!</span></div><span class="pill" id="statusPill" hidden></span></div>
+    <div class="top"><div class="hi"><div class="ava" id="ava">S</div><span id="hello">Salom!</span></div><div class="topr"><span class="pill" id="statusPill" hidden></span><button class="bell" id="bellBtn" type="button" aria-label="Bildirishnomalar"></button></div></div>
     <div class="kids" id="kids" hidden></div>
     <div class="stage" id="stage" role="img" aria-label="Super Ayiq — oq ayiqcha">
       <div id="tilt"><div id="act"><div id="breath">
@@ -254,6 +291,8 @@ a{color:var(--coral-t)}
     copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
     chev: '<path d="M9 6l6 6-6 6"/>',
     phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+    bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2.5h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/>',
+    upload: '<path d="M12 16V4M7.5 8.5L12 4l4.5 4.5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>',
   };
   const ic = (name, size) => `<svg class="ic" viewBox="0 0 24 24"${size ? ` style="width:${size}px;height:${size}px"` : ''} aria-hidden="true">${P[name] || ''}</svg>`;
   const SKILLS = [['mic', 'Gapiradi'], ['calc', 'Hisoblaydi'], ['cam', 'Video oladi'], ['star', 'Bloger'], ['case', 'Buyurtma oladi']];
@@ -287,7 +326,12 @@ a{color:var(--coral-t)}
     status: 'Bu holatda o‘zgartirib bo‘lmaydi.', timeout: 'Javob kelmadi. Internetni tekshirib, qayta urinib ko‘ring.', name: 'Ismni harflar bilan yozing.',
     children: 'Kamida bitta farzandning ismi va yoshi kerak.', datetime: 'Sana va vaqtni tekshiring.', past: 'O‘tgan vaqtga dars qo‘shib bo‘lmaydi.',
     prices: 'Narxlarni tekshiring.', referral: 'Taklif shartlarini tekshiring.', amount: 'Miqdorni tekshiring.', kind: 'Turini tanlang.', not_paid: 'Avval sinov paketini to‘lang.',
-    child: 'Farzand topilmadi.', booking: 'Yozuv topilmadi.', lesson: 'Dars topilmadi.', ratings: 'Uchala bahoni qo‘ying.', staff: 'Xodim topilmadi.',
+    child: 'Farzand ismi va yoshini kiriting.', booking: 'Yozuv topilmadi.', lesson: 'Dars topilmadi.', ratings: 'Uchala bahoni qo‘ying.', staff: 'Xodim topilmadi.',
+    phone: 'Avval telefon raqamingizni ulang.', booked: 'Bu farzand allaqachon yozilgan.', student: 'Farzand allaqachon o‘quvchi.', full: 'Bu darsda joy qolmadi — boshqa kunni tanlang.',
+    move: 'Darsni endi ko‘chirib bo‘lmaydi.', image: 'Rasmni yuklab bo‘lmadi. Chek skrinshotini tanlang.', pending: 'Tekshirilayotgan cheklar ko‘p — biroz kuting.',
+    nothing_due: 'To‘lov kutilayotgan yozuv yo‘q.', upload: 'Chekni saqlab bo‘lmadi. Qayta urinib ko‘ring.', cap: 'Bu oy tangadan balansga o‘tkazish chegarasiga yetdi.',
+    code: 'Bunday kod topilmadi.', code_used: 'Bu kod allaqachon ishlatilgan.', tries: 'Bugun juda ko‘p urinish. Ertaga qayta urinib ko‘ring.',
+    not_student: 'Bu farzand hali o‘quvchi emas.', decided: 'Bu chek allaqachon ko‘rib chiqilgan.', payment: 'To‘lov topilmadi.', parent: 'Oila topilmadi.',
   };
   const errText = (e) => ERR[e && e.code] || 'Xatolik yuz berdi. Qayta urinib ko‘ring.';
   async function api(action, body) {
@@ -473,7 +517,45 @@ a{color:var(--coral-t)}
     const kids = $('kids');
     kids.hidden = d.children.length < 2;
     kids.innerHTML = d.children.map((c) => `<button type="button" data-id="${esc(c.id)}" class="${S.child && c.id === S.child.id ? 'on' : ''}">${esc(c.name)}</button>`).join('');
+    paintBell();
   }
+  function paintBell() {
+    const n = (S.data && S.data.unread) || 0;
+    $('bellBtn').innerHTML = ic('bell', 20) + (n ? `<b>${n > 9 ? '9+' : n}</b>` : '');
+  }
+  $('bellBtn').addEventListener('click', () => openBell());
+
+  // ---------- the bell and the receipts ----------
+  const NICO = { payment: '💳', payment_rejected: '⚠️', money: '💼', lesson: '📅', dz: '🎙', level: '🐻', coins: '🪙', report: '📝', student: '🎉', trial_end: '⏳', weekly: '📊' };
+  async function openBell() {
+    haptic('light');
+    const body = sheet('Bildirishnomalar', spinner);
+    const r = await busy(null, () => api('notices'));
+    if (!r) { closeSheet(); return; }
+    body.innerHTML = r.notices.length ? r.notices.map((n, i) => `<div class="nt ${n.read_at ? '' : 'new'}"><div class="ico">${NICO[n.kind] || '🔔'}</div><div class="t"><b>${esc(n.title)}</b>${n.body ? `<p>${esc(n.body)}</p>` : ''}<small>${esc(fmtShort(n.created_at))}</small>${n.data && n.data.receipt ? `<div style="margin-top:6px"><button class="btn sm light" type="button" data-rc="${i}">🧾 Kvitansiya №${esc(n.data.receipt.no)}</button></div>` : ''}</div></div>`).join('')
+      : '<p class="empty">Hozircha bildirishnoma yo‘q. To‘lovlar, darslar va ballar shu yerga keladi.</p>';
+    body.querySelectorAll('[data-rc]').forEach((b) => b.addEventListener('click', () => openReceipt(r.notices[Number(b.dataset.rc)].data.receipt)));
+    if (r.unread) { api('notices_read').catch(() => {}); S.data.unread = 0; paintBell(); }
+  }
+  function openReceipt(k) {
+    if (!k) return;
+    sheet(`Kvitansiya №${k.no}`, `<div class="rc"><h3>To‘lov kvitansiyasi</h3><p class="muted" style="text-align:center;margin:0">№${esc(k.no)} · ${esc(fmtShort(k.paid_at))}</p>
+      <p class="amt">${sum(k.amount)} so‘m</p>
+      <div class="row"><span>To‘lovchi</span><b>${esc(k.payer)}</b></div>
+      <div class="row"><span>Farzand</span><b>${esc(k.child)}</b></div>
+      <div class="row"><span>Maqsad</span><b>${esc(k.purpose)}</b></div>
+      <div class="row"><span>Usul</span><b>${esc(k.method)}</b></div>
+      ${k.status === 'cancelled' ? '<div class="row"><span>Holat</span><b style="color:var(--bad)">bekor qilingan</b></div>' : ''}
+      <div class="row"><span>Tekshirish kodi</span><b>${esc(k.code)}</b></div>
+      <p class="muted" style="margin:6px 0 0;font-size:11px">${esc(k.footer || '')}</p></div>
+      <button class="btn line" type="button" id="rcCheck">Haqiqiyligini tekshirish</button>`, (body) => body.querySelector('#rcCheck').addEventListener('click', () => openLink(k.url)));
+  }
+  const MKIND = { payment: 'Karta orqali to‘lov', cash: 'Naqd to‘lov', trial: 'Sinov darsi', month: 'O‘qish oyi', coins: 'Tangalardan', refund: 'Qaytarildi', adjust: 'Tuzatish' };
+  function moneyListHtml(lines) {
+    return lines.length ? lines.map((x, i) => `<div class="it"><div class="t"><b>${esc(x.note || MKIND[x.kind] || x.kind)}</b><small>${esc(fmtShort(x.at))} · ${esc(MKIND[x.kind] || x.kind)}${x.receipt ? ` · <a href="#" data-mrc="${i}">🧾 №${esc(x.receipt.no)}</a>` : ''}</small></div><span class="v ${x.amount >= 0 ? 'plus' : 'minus'}">${x.amount >= 0 ? '+' : '−'}${sum(Math.abs(x.amount))}</span></div>`).join('')
+      : '<p class="empty">Hali yozuv yo‘q</p>';
+  }
+  function bindMoneyList(box, lines) { box.querySelectorAll('[data-mrc]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); openReceipt(lines[Number(a.dataset.mrc)].receipt); })); }
   $('kids').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-id]'); if (!b) return;
     const c = S.data.children.find((x) => x.id === b.dataset.id); if (!c || c === S.child) return;
@@ -485,8 +567,10 @@ a{color:var(--coral-t)}
     const streak = $('streak');
     streak.hidden = !(c && c.streak > 1);
     if (c && c.streak > 1) streak.textContent = `🔥 ${c.streak} kun ketma-ket`;
-    if (!c) { el.innerHTML = guestHtml(); return; }
+    if (!c) { el.innerHTML = onboardHtml(); bindOnboard(); return; }
     const pct = progressPct(c);
+    const isNew = !c.open && c.status !== 'trial' && c.status !== 'student';
+    const bal = S.data.money ? S.data.money.balance : 0;
     const need = c.next ? Math.max(0, c.next - c.points) : 0;
     const b = bookingOf(c);
     let dz;
@@ -504,8 +588,9 @@ a{color:var(--coral-t)}
         <div class="bar"><i style="width:${pct}%"></i></div>
         <p>${c.next ? `Keyingi darajagacha ${need} ball · ` : ''}jami ${c.points} ball</p></div>
       <div class="skills">${SKILLS.map((s, i) => `<div class="${i < c.level ? 'on' : ''}"><i>${ic(s[0], 18)}</i>${esc(s[1])}</div>`).join('')}</div>
+      ${isNew ? trialFlowHtml(c) : ''}
       <div class="wallet">
-        <button class="card" type="button" id="walletCard"><small>Hamyon · ${esc(c.name)}</small><strong>${sum(c.coins)} tanga</strong><small>≈ ${sum(c.coins_som)} so‘m · B2B: ${c.month_points}/${c.b2b_points} ball bu oy</small></button>
+        <button class="card" type="button" id="walletCard"><small>Balans · o‘qish uchun</small><strong class="${bal < 0 ? 'neg' : ''}">${bal < 0 ? '−' : ''}${sum(Math.abs(bal))} so‘m</strong><small>🪙 ${sum(c.coins)} tanga (${esc(c.name)}) · B2B ${c.month_points}/${c.b2b_points} ball</small></button>
         <button class="shop" type="button" id="shopBtn">${ic('bag', 22)}Do‘kon<em>tez orada</em></button>
       </div>
       ${dz}
@@ -515,13 +600,156 @@ a{color:var(--coral-t)}
         <button type="button" data-qa="b2b"><i>${ic('case')}</i>Buyurtma</button>
         <button type="button" data-qa="discount"><i>${ic('pct')}</i>Chegirma</button>
       </div>
-      ${lessonCard(c)}`;
+      ${isNew ? '' : lessonCard(c)}`;
+    bindTrialFlow();
     $('dzBtn').addEventListener('click', onDz);
     $('walletCard').addEventListener('click', () => setTab('wallet'));
     $('shopBtn').addEventListener('click', openShop);
     el.querySelectorAll('[data-qa]').forEach((b) => b.addEventListener('click', () => ({ invite: openReferral, rating: openRating, b2b: openB2B, discount: openDiscount })[b.dataset.qa]()));
     const mainBtn = $('mainBtn');
     if (mainBtn) mainBtn.addEventListener('click', () => wantMain(mainBtn));
+    const moveBtn = $('moveBtn');
+    if (moveBtn) moveBtn.addEventListener('click', () => openSlots(bookingOf(S.child)));
+  }
+
+  // ---------- sign-up in the Mini App: the child, the phone (Telegram's button), the trial lesson, the check ----------
+  const ON = { age: 0 };
+  function onboardHtml() {
+    const me = S.data.me;
+    return `<div class="box"><div class="steps"><i class="on"></i><i></i><i></i></div>
+      <h3>Farzandingiz haqida</h3><p>Super Ayiq farzandingizni kutyapti 🐻 Ismi va yoshini kiriting — ayiqcha uning ismini biladi.</p>
+      <label class="f">Farzandingiz ismi<input class="in" id="obChild" maxlength="40" placeholder="Masalan: Ali" autocomplete="off"></label>
+      <div class="f" style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)">Yoshi<div class="ages" id="obAges">${[5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((a) => `<button type="button" data-age="${a}" class="${ON.age === a ? 'on' : ''}">${a}</button>`).join('')}</div></div>
+      <label class="f">Sizning ismingiz<input class="in" id="obParent" maxlength="40" value="${esc(me.first || '')}"></label>
+      <button class="btn coral" type="button" id="obGo">Davom etish</button>
+      <button class="btn line" type="button" id="obCode">🔢 Menda administrator kodi bor</button></div>`;
+  }
+  function bindOnboard() {
+    const ages = $('obAges');
+    if (!ages) return;
+    ages.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-age]'); if (!b) return;
+      ON.age = Number(b.dataset.age); ages.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); haptic('light');
+    });
+    $('obGo').addEventListener('click', async (e) => {
+      const name = $('obChild').value.trim();
+      if (!name || !ON.age) { toast('Farzand ismi va yoshini kiriting'); haptic('error'); return; }
+      const r = await busy(e.currentTarget, () => api('onboard', { child_name: name, age: ON.age, parent_name: $('obParent').value.trim() }));
+      if (!r) return;
+      haptic('success'); store.set('sa_child', r.child);
+      await refresh();
+      bear.say(`Salom, ${name}! Men ${S.child ? S.child.bear : 'Super Ayiq'}man`, 2600);
+    });
+    $('obCode').addEventListener('click', openCodeSheet);
+  }
+  function openCodeSheet() {
+    sheet('Administrator kodi', `<p class="muted">Uchrashuvda administrator bergan 6 xonali kodni kiriting.</p><input class="in" id="codeIn" inputmode="numeric" maxlength="6" placeholder="482193" style="font-size:24px;letter-spacing:6px;text-align:center"><button class="btn coral" type="button" id="codeGo">Ulash</button>`, (body) => {
+      body.querySelector('#codeGo').addEventListener('click', async (e) => {
+        const r = await busy(e.currentTarget, () => api('redeem', { code: body.querySelector('#codeIn').value }));
+        if (!r) return;
+        haptic('success'); toast('Oila ulandi ✅'); closeAllSheets(); await refresh();
+      });
+    });
+  }
+  function trialFlowHtml(c) {
+    const d = S.data, b = bookingOf(c);
+    if (!d.me.phone) return `<div class="box"><div class="steps"><i class="on"></i><i class="on"></i><i></i></div><h3>📱 Telefon raqamingiz</h3>
+      <p>Operatorimiz sinov darsi haqida qo‘ng‘iroq qiladi. Raqam Telegram orqali bir tugmada ulanadi.</p>
+      <button class="btn coral" type="button" id="phoneBtn">${ic('phone', 18).replace('class="ic"', 'class="ic" style="display:inline;vertical-align:-4px;margin-right:6px"')}Raqamni ulash</button></div>`;
+    if (!b || ['expired', 'cancelled'].includes(b.status)) return `<div class="box"><div class="steps"><i class="on"></i><i class="on"></i><i></i></div><h3>🏫 Sinov darsiga yozilish</h3>
+      <p>Markazda ochiq dars + 48 soat Super Ayiq: <b style="color:var(--ink)">${sum(d.price)} so‘m</b>. Asosiy kursga 48 soat ichida yozilsangiz, bu summa 1-oy to‘loviga hisoblanadi.</p>
+      <button class="btn coral" type="button" id="bookBtn">Kunni tanlash</button></div>`;
+    if (b.status === 'pending_payment') return `<div class="box"><div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i></div><h3>💳 To‘lov: ${sum(d.price)} so‘m</h3>
+      <p>${b.lesson ? `📅 ${esc(fmtWhen(b.lesson.starts_at))}. ` : ''}${b.hold_until ? `Joy ${esc(fmtTime(b.hold_until))} gacha saqlanadi. ` : ''}Kartaga o‘tkazing va chek rasmini yuklang.</p>
+      <div class="btns"><button class="btn coral" type="button" id="payBtn">To‘lash va chek yuklash</button>${b.can_move ? '<button class="btn line" type="button" id="moveBtn">Boshqa kun</button>' : ''}</div></div>`;
+    if (b.status === 'check_sent') return '<div class="box soft"><h3>🔎 Chek tekshirilmoqda</h3><p>Odatda 30 daqiqagacha. Tasdiqlangach Super Ayiq uyg‘onadi va 🔔 bildirishnoma bilan kvitansiya keladi.</p></div>';
+    return '';
+  }
+  function bindTrialFlow() {
+    const ph = $('phoneBtn'), bk = $('bookBtn'), pay = $('payBtn');
+    if (ph) ph.addEventListener('click', () => askPhone(ph));
+    if (bk) bk.addEventListener('click', () => openSlots(null));
+    if (pay) pay.addEventListener('click', () => openPay('trial'));
+  }
+  // Telegram shares the phone with the bot; the signed answer (or the bot chat a moment later) saves it.
+  function askPhone(btn) {
+    if (MOCK) { M.phone = true; S.data.me.phone = true; toast('Raqam ulandi ✅'); renderAll(); return; }
+    if (!(tg && tg.requestContact && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9'))) { toast('Telegram’ni yangilang — eski versiyada raqam ulanmaydi'); return; }
+    btn.disabled = true;
+    tg.requestContact(async (shared, res) => {
+      if (!shared) { btn.disabled = false; toast('Raqam ulanmadi'); return; }
+      let ok = false;
+      try { ok = !!(await api('contact', { response: (res && res.response) || '' })).phone; } catch (e) {}
+      for (let i = 0; !ok && i < 8; i++) {
+        await new Promise((r) => setTimeout(r, 1000));
+        const d = await api('state').catch(() => null);
+        ok = !!(d && d.me.phone);
+      }
+      if (!ok) { btn.disabled = false; toast('Raqam hali kelmadi — birozdan keyin qayta oching'); return; }
+      haptic('success'); toast('Raqam ulandi ✅'); await refresh();
+    });
+  }
+  // The lessons with free seats: book one for the child, or move the given booking there.
+  async function openSlots(move) {
+    const body = sheet(move ? 'Boshqa kunni tanlang' : 'Sinov darsi kuni', spinner);
+    const r = await busy(null, () => api('slots'));
+    if (!r) { closeSheet(); return; }
+    const list = r.slots.filter((x) => !move || !move.lesson || x.starts_at !== move.lesson.starts_at);
+    body.innerHTML = list.length
+      ? `<div class="list">${list.map((x) => `<div class="it" data-slot="${esc(x.id)}" style="cursor:pointer"><div class="t"><b>${esc(fmtWhen(x.starts_at))}</b><small>${esc(x.title)} · ${x.duration_min} daqiqa · ${x.free} joy</small></div>${ic('chev', 18)}</div>`).join('')}</div>${move ? '' : '<p class="muted">Joy 2 soat saqlanadi — shu vaqtda to‘lovni qiling.</p>'}`
+      : '<p class="empty">Hozircha bo‘sh sinov darsi yo‘q. Yangi kun qo‘shilishi bilan bot xabar beradi.</p>';
+    body.querySelectorAll('[data-slot]').forEach((it) => it.addEventListener('click', async () => {
+      const x = await busy(null, () => (move ? api('move', { code: move.code, lesson: it.dataset.slot }) : api('book', { child: S.child.id, lesson: it.dataset.slot })));
+      if (!x) return;
+      haptic('success'); closeAllSheets(); await refresh();
+      if (move) toast('Dars ko‘chirildi ✅'); else openPay('trial');
+    }));
+  }
+  // A card transfer: the card, then a photo of the check (shrunk here), then the owner confirms.
+  async function shrinkImage(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+      const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(img.naturalWidth * k)); cv.height = Math.max(1, Math.round(img.naturalHeight * k));
+      const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
+      return cv.toDataURL('image/jpeg', 0.85);
+    } finally { URL.revokeObjectURL(url); }
+  }
+  function openPay(purpose) {
+    const d = S.data, card = d.card || {}, trial = purpose === 'trial';
+    const due = trial ? Math.max(1, d.bookings.filter((b) => b.status === 'pending_payment').length) : 0;
+    const amount = trial ? d.price * due : Math.max(0, -(d.money ? d.money.balance : 0));
+    let image = '';
+    sheet(trial ? 'Sinov darsi to‘lovi' : 'Balansni to‘ldirish', `
+      ${trial ? `<div class="box soft"><p class="muted">To‘lov summasi</p><p class="big">${sum(amount)} so‘m</p>${due > 1 ? `<p>${due} ta farzand uchun</p>` : ''}</div>`
+        : `<label class="f">Summa, so‘m<input class="in" id="payAmt" type="number" inputmode="numeric" min="10000" value="${amount || ''}" placeholder="Masalan: 480000"></label>${amount ? `<p class="muted">Qarz: ${sum(amount)} so‘m</p>` : ''}`}
+      ${card.number ? `<div class="cardno"><div><small class="muted">Karta raqami</small><br><b>${esc(card.number)}</b>${card.holder ? `<br><small class="muted">${esc(card.holder)}</small>` : ''}</div><button class="btn sm light" type="button" id="cardCopy" aria-label="Nusxa">${ic('copy', 16)}</button></div>`
+        : '<p class="muted">Karta raqami hali kiritilmagan — birozdan keyin qayta oching yoki operatorga yozing.</p>'}
+      <p class="muted">1) Kartaga o‘tkazing. 2) Chek skrinshotini yuklang. 3) Tasdiqlangach 🔔 bildirishnoma va kvitansiya keladi.</p>
+      <img class="prev" id="payPrev" hidden alt="Chek">
+      <label class="btn line upl">${ic('upload', 18).replace('class="ic"', 'class="ic" style="display:inline;vertical-align:-4px;margin-right:6px"')}Chek rasmini tanlash<input type="file" id="payFile" accept="image/*"></label>
+      <button class="btn coral" type="button" id="paySend" disabled>Yuborish</button>`, (body) => {
+      const cp = body.querySelector('#cardCopy');
+      if (cp) cp.addEventListener('click', () => copy(String(card.number).replace(/\s+/g, '')));
+      body.querySelector('#payFile').addEventListener('change', async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try { image = await shrinkImage(f); } catch (x) { image = ''; toast(ERR.image); return; }
+        const pv = body.querySelector('#payPrev'); pv.src = image; pv.hidden = false;
+        body.querySelector('#paySend').disabled = false;
+      });
+      body.querySelector('#paySend').addEventListener('click', async (e) => {
+        const sumIn = body.querySelector('#payAmt');
+        const amt = trial ? amount : Math.round(Number(sumIn && sumIn.value));
+        if (!trial && !(amt >= 10000)) { toast('Summani kiriting (kamida 10 000 so‘m)'); return; }
+        if (!image) { toast('Chek rasmini tanlang'); return; }
+        const r = await busy(e.currentTarget, () => api('pay_check', { purpose, amount: amt, image }));
+        if (!r) return;
+        haptic('success'); closeAllSheets(); toast('Chek yuborildi — tasdiqlangach xabar keladi'); await refresh();
+      });
+    });
   }
   function lessonCard(c) {
     const b = bookingOf(c);
@@ -533,7 +761,7 @@ a{color:var(--coral-t)}
     let html = `<div class="box"><div class="row"><h3>Sinov darsi</h3><span class="tag ${s[1]}">${esc(s[0])}</span></div>`;
     if (L) html += `<p><b style="color:var(--ink)">${esc(fmtWhen(L.starts_at))}</b> · ${L.duration_min} daqiqa</p>`;
     if (center.address) html += `<p>📍 ${esc(center.address)}${center.landmark ? ` · ${esc(center.landmark)}` : ''}${/^https:\/\//.test(center.map_url || '') ? ` · <a href="${esc(center.map_url)}" target="_blank" rel="noopener">xarita</a>` : ''}</p>`;
-    if (b.status === 'pending_payment') html += `<p>To‘lov ma’lumoti va chek yuborish — botda. Chek tasdiqlangach Super Ayiq uyg‘onadi.</p><button class="btn sm light" type="button" data-close="1">Botga o‘tish</button>`;
+    if (b.can_move) html += '<button class="btn sm line" type="button" id="moveBtn" style="align-self:flex-start">Kunni o‘zgartirish</button>';
     if (b.report && b.report.ratings) { const r = b.report.ratings; html += `<p>Ustoz bahosi: nutq ${r.nutq}/5 · kamera ${r.kamera}/5 · matematika ${r.matematika}/5</p>${b.report.comment ? `<p>«${esc(b.report.comment)}»</p>` : ''}`; }
     html += '</div>';
     if (['attended', 'no_show', 'paid'].includes(b.status) && L && Date.parse(L.starts_at) < Date.now()) html += mainOfferBox(b);
@@ -541,7 +769,7 @@ a{color:var(--coral-t)}
   }
   function mainOfferBox(b) {
     if (b && b.want_main) return '<div class="box soft"><h3>✅ Asosiy kursga ariza berildi</h3><p>Operatorimiz qo‘ng‘iroq qilib, guruh va vaqtni kelishib oladi.</p></div>';
-    if (!b) return '<div class="box soft"><h3>Asosiy kurs</h3><p>Bloging, matematika va tez aytish — haftada 2 marta. Yozilish uchun botda /menu bosing.</p></div>';
+    if (!b) return '<div class="box soft"><h3>Asosiy kurs</h3><p>Bloging, matematika va tez aytish — haftada 2 marta. Operatorimiz siz bilan bog‘lanadi; savol bo‘lsa, botga yozing.</p></div>';
     const o = b.offer || {};
     return `<div class="box soft"><h3>🎁 Asosiy kurs — oyiga 8 dars</h3>
       <p>${o.pct ? `${sum(o.course)} → <b style="color:var(--ink)">${sum(o.after)} so‘m</b> (−${o.pct}%)` : `${sum(o.course)} so‘m`}${o.credit && o.until ? ` · sinov uchun to‘langan ${sum(o.credit)} so‘m hisobga olinadi → <b style="color:var(--ink)">1-oy ${sum(o.final)} so‘m</b>` : ''}</p>
@@ -549,21 +777,19 @@ a{color:var(--coral-t)}
       <button class="btn coral" type="button" id="mainBtn" data-code="${esc(b.code)}">Asosiy kursga yozilish</button></div>`;
   }
   function guestHtml() {
-    const b = S.data.bookings[0];
     return `<div class="box"><h3>Super Ayiq’ni uyg‘oting 🐻</h3>
-      <p>Har kuni 1 ta tez aytish — ayiqcha o‘sadi, farzandingiz ball yig‘adi. Sinov paketi ${sum(S.data.prices.price)} so‘m: markazda ochiq dars + 48 soat ilova.</p>
-      ${b ? `<p>Yozuvingiz: ${esc(b.child)} — ${esc(b.status === 'pending_payment' ? 'to‘lov kutilmoqda' : b.status === 'check_sent' ? 'chek tekshirilmoqda' : 'botda ko‘ring')}</p>` : ''}
-      <button class="btn coral" type="button" data-close="1">Botda ro‘yxatdan o‘tish</button>
-      <p>Administrator kod bergan bo‘lsa, 6 xonali kodni botga yuboring.</p></div>`;
+      <p>Avval «Asosiy» bo‘limida farzandingiz ismi va yoshini kiriting.</p>
+      <button class="btn coral" type="button" data-tab-go="home">Boshlash</button></div>`;
   }
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-tab-go]'); if (b) setTab(b.dataset.tabGo); });
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-close]'); if (b) closeApp(); });
 
   function wakeOrSleep(greet) {
     const c = S.child;
     const hello = greet ? `Salom, ${first(S.data.me.name) || 'do‘stim'}!` : '';
     const after = () => {
-      if (!c) { bear.sleep(true, 'Zzz… ro‘yxatdan o‘tsangiz uyg‘onaman'); return; }
-      if (!c.open) { bear.sleep(true, c.status === 'trial' ? 'Zzz… asosiy kursda davom etamiz' : 'Zzz… to‘lovdan keyin uyg‘onaman'); return; }
+      if (!c) { bear.sleep(true, 'Zzz… ismimni bilsam uyg‘onaman'); return; }
+      if (!c.open) { bear.sleep(true, c.status === 'trial' ? 'Zzz… asosiy kursda davom etamiz' : `Zzz… ${c.name}, to‘lovdan keyin uyg‘onaman`); return; }
       if (!c.dz_today) { bear.sleep(true, `Zzz… ${c.name}, tez aytsang uyg‘onaman`); return; }
       bear.sleep(false);
       bear.say(`${c.name}, bugun zo‘r bo‘ldi!`, 2200);
@@ -576,7 +802,16 @@ a{color:var(--coral-t)}
   function onDz() {
     const c = S.child;
     if (!c) return;
-    if (!c.open) { haptic('light'); if (c.status === 'trial') openMain(); else sheet('Super Ayiq uxlayapti', `<p class="muted">To‘lov tasdiqlangach Super Ayiq uyg‘onadi va har kuni 1 ta tez aytish ochiladi. To‘lov ma’lumoti va chek yuborish — botda.</p><button class="btn" type="button" data-close="1">Botga o‘tish</button>`); return; }
+    if (!c.open) {
+      haptic('light');
+      if (c.status === 'trial') { openMain(); return; }
+      const b = bookingOf(c);
+      if (!S.data.me.phone) { const ph = $('phoneBtn'); if (ph) askPhone(ph); return; }
+      if (b && b.status === 'pending_payment') { openPay('trial'); return; }
+      if (b && b.status === 'check_sent') { toast('Chek tekshirilmoqda — tasdiqlangach uyg‘onadi'); return; }
+      openSlots(null);
+      return;
+    }
     if (c.dz_today && c.dz_today.stars >= 3) { bear.say('Bugun 3 yulduz! Ertaga yangisi', 1800); haptic('light'); return; }
     haptic('medium');
     if (MOCK) { mockDz(); return; }
@@ -671,30 +906,60 @@ a{color:var(--coral-t)}
   }
 
   // ---------- wallet ----------
+  // Two balances: so'm (the family's prepayment for the studies) and the child's coins (earned).
   async function renderWallet() {
-    const v = $('v-wallet'), c = S.child;
+    const v = $('v-wallet'), c = S.child, d = S.data;
     if (!c) { v.innerHTML = `<h1 class="h2">Hamyon</h1>${guestHtml()}`; return; }
-    const max = Math.round((S.data.prices.course_price * (S.data.discount_max_pct || 10)) / 100);
+    const max = d.month_cap || Math.round((d.prices.course_price * (d.discount_max_pct || 10)) / 100);
+    const bal = d.money ? d.money.balance : 0;
     v.innerHTML = `
-      <div class="row"><h1 class="h2">Hamyon</h1>${S.data.children.length > 1 ? `<span class="pill gray">${esc(c.name)}</span>` : ''}</div>
-      <div class="wallet"><div class="card"><small>${esc(c.name)} hamyoni</small><strong>${sum(c.coins)} tanga</strong><small>≈ ${sum(c.coins_som)} so‘m · 1 tanga = ${S.data.coin_som || 100} so‘m</small></div>
-        <button class="shop" type="button" id="shopBtn2">${ic('bag', 22)}Do‘kon<em>tez orada</em></button></div>
+      <div class="row"><h1 class="h2">Hamyon</h1>${d.children.length > 1 ? `<span class="pill gray">${esc(c.name)}</span>` : ''}</div>
+      <div class="card"><small>Balans · o‘qish uchun oldindan to‘lov</small><strong class="${bal < 0 ? 'neg' : ''}">${bal < 0 ? '−' : ''}${sum(Math.abs(bal))} so‘m</strong>
+        <div class="row"><small>${bal < 0 ? 'Qarz: to‘lov kerak' : 'O‘qish oylari shu balansdan yechiladi'}</small><button type="button" id="topUp">To‘ldirish</button></div></div>
+      ${(d.pending || []).length ? `<div class="box soft"><p>⏳ Chek tekshirilmoqda: ${d.pending.map((x) => `${sum(x.amount)} so‘m`).join(', ')}</p></div>` : ''}
+      <div class="coinc"><div><small>Tanga · ${esc(c.name)}</small><strong>${sum(c.coins)} tanga</strong><small>≈ ${sum(c.coins_som)} so‘m · 1 tanga = ${d.coin_som || 100} so‘m</small></div>
+        ${c.coins > 0 ? '<button class="btn sm coral" type="button" id="c2m">Balansga</button>' : `<button class="shop" type="button" id="shopBtn2" style="width:64px;height:64px">${ic('bag', 20)}Do‘kon</button>`}</div>
+      <div class="box"><div class="row"><h3>Hisob tarixi</h3><span class="muted">so‘m</span></div><div class="list" id="mlist">${spinner}</div></div>
       <div class="box"><h3>Tanga qanday yig‘iladi</h3>
         <p>💼 B2B buyurtmalar — mahalliy bizneslar uchun video (oyiga ${c.b2b_points} ball va ustoz tavsiyasi bilan)</p>
         <p>🎁 Do‘st taklifi — do‘stingiz to‘lasa, +${S.data.referral ? S.data.referral.coins : 500} tanga</p>
         <p>🏆 Sovrinlar — oy reytingida 1-o‘rin</p>
         <p class="muted">Kundalik tez aytish tanga emas, <b>ball</b> beradi: ball ayiqchani o‘stiradi va B2B buyurtmalarni ochadi.</p></div>
       <div class="box"><h3>Tangadan foydalanish</h3>
-        <p>🎓 Kurs to‘loviga chegirma — oyiga ${sum(max)} so‘mgacha (hozir: ${sum(c.discount)} so‘m)</p>
+        <p>🎓 Balansga o‘tkazish — o‘qish to‘loviga chegirma, oyiga ${sum(max)} so‘mgacha</p>
         <p>💵 Pulga aylantirish — akademiya administratori orqali</p>
         <p>🛍 Do‘kon — tez orada</p></div>
-      <div class="box"><div class="row"><h3>Tarix</h3><span class="muted">ball va tangalar</span></div><div class="list" id="hist"><div class="load" style="min-height:80px"><div class="spin"></div></div></div></div>`;
-    $('shopBtn2').addEventListener('click', openShop);
+      <div class="box"><div class="row"><h3>Ball va tanga tarixi</h3></div><div class="list" id="hist">${spinner}</div></div>`;
+    $('topUp').addEventListener('click', () => openPay('course'));
+    if ($('shopBtn2')) $('shopBtn2').addEventListener('click', openShop);
+    if ($('c2m')) $('c2m').addEventListener('click', () => openC2M(c));
+    api('money').then((m) => {
+      const box = $('mlist'); if (!box) return;
+      S.data.money = { balance: m.balance }; S.data.pending = m.pending;
+      box.innerHTML = moneyListHtml(m.lines); bindMoneyList(box, m.lines);
+    }).catch((e) => { const box = $('mlist'); if (box) box.innerHTML = `<p class="empty">${esc(errText(e))}</p>`; });
     const r = await busy(null, () => api('history', { child: c.id }));
     const h = $('hist'); if (!h) return;
     if (!r || !r.items.length) { h.innerHTML = '<p class="empty">Hali yozuv yo‘q. Bugungi tez aytishdan boshlang!</p>'; return; }
     const KIND = { welcome: 'Xush kelibsiz', dz: 'Tez aytish', streak: 'Ketma-ket kunlar', attend: 'Darsga keldi', report: 'Ustoz bahosi', order: 'B2B buyurtma', bonus: 'Bonus', referral: 'Do‘st taklifi', prize: 'Sovrin', payout: 'Pulga aylantirildi', discount: 'Kurs chegirmasi', shop: 'Do‘kon', adjust: 'Tuzatish' };
     h.innerHTML = r.items.map((x) => `<div class="it"><div class="t"><b>${esc(x.note || KIND[x.kind] || x.kind)}</b><small>${esc(fmtShort(x.at))} · ${x.type === 'tanga' ? 'tanga' : 'ball'}</small></div><span class="v ${x.amount >= 0 ? 'plus' : 'minus'}">${x.amount >= 0 ? '+' : '−'}${Math.abs(x.amount)} ${x.type === 'tanga' ? 'tanga' : 'ball'}</span></div>`).join('');
+  }
+
+  function openC2M(c) {
+    const d = S.data, cap = d.month_cap || 60000, rate = d.coin_som || 100;
+    const most = Math.min(c.coins, Math.floor(cap / rate));
+    sheet('Tangani balansga o‘tkazish', `<p class="muted">1 tanga = ${rate} so‘m. ${esc(c.name)} uchun oyiga ${sum(cap)} so‘mgacha — o‘qish to‘loviga chegirma sifatida.</p>
+      <label class="f">Tanga soni (bor: ${sum(c.coins)})<input class="in" id="c2mN" type="number" inputmode="numeric" min="1" max="${c.coins}" value="${most}"></label>
+      <p class="muted" id="c2mHint"></p><button class="btn coral" type="button" id="c2mGo">O‘tkazish</button>`, (body) => {
+      const inp = body.querySelector('#c2mN'), hint = body.querySelector('#c2mHint');
+      const paint = () => { hint.textContent = `Balansga: +${sum((Math.trunc(Number(inp.value)) || 0) * rate)} so‘m`; };
+      inp.addEventListener('input', paint); paint();
+      body.querySelector('#c2mGo').addEventListener('click', async (e) => {
+        const r = await busy(e.currentTarget, () => api('coins_to_money', { child: c.id, coins: Math.trunc(Number(inp.value)) }));
+        if (!r) return;
+        haptic('success'); toast(`Balans: ${sum(r.balance)} so‘m`); closeAllSheets(); await refresh();
+      });
+    });
   }
 
   // ---------- profile ----------
@@ -729,8 +994,8 @@ a{color:var(--coral-t)}
   }
 
   // ---------- staff (Boshqaruv) ----------
-  const STAFF_TABS = { owner: ['lessons', 'families', 'coins', 'rating', 'settings', 'people'], admin: ['lessons', 'families', 'coins', 'rating'], teacher: ['lessons'] };
-  const STAFF_LABEL = { lessons: 'Darslar', families: 'Oilalar', coins: 'Tangalar', rating: 'Reyting', settings: 'Sozlamalar', people: 'Xodimlar' };
+  const STAFF_TABS = { owner: ['lessons', 'payments', 'families', 'coins', 'rating', 'settings', 'people'], admin: ['lessons', 'payments', 'families', 'coins', 'rating'], teacher: ['lessons'] };
+  const STAFF_LABEL = { lessons: 'Darslar', payments: 'To‘lovlar', families: 'Oilalar', coins: 'Tangalar', rating: 'Reyting', settings: 'Sozlamalar', people: 'Xodimlar' };
   function renderStaff() {
     const v = $('v-staff'), role = S.data.role;
     if (!role) { v.innerHTML = '<p class="empty">Bu bo‘lim faqat xodimlar uchun.</p>'; return; }
@@ -740,7 +1005,118 @@ a{color:var(--coral-t)}
       <div class="chips">${tabs.map((t) => `<button type="button" data-st="${t}" class="${t === S.staffTab ? 'on' : ''}">${STAFF_LABEL[t]}</button>`).join('')}</div>
       <div id="staffBody" style="display:flex;flex-direction:column;gap:12px"></div>`;
     v.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', () => { S.staffTab = b.dataset.st; haptic('light'); renderStaff(); }));
-    ({ lessons: staffLessons, families: staffFamilies, coins: staffCoins, rating: staffRating, settings: staffSettings, people: staffPeople })[S.staffTab]($('staffBody'));
+    ({ lessons: staffLessons, payments: staffPayments, families: staffFamilies, coins: staffCoins, rating: staffRating, settings: staffSettings, people: staffPeople })[S.staffTab]($('staffBody'));
+  }
+
+  // Checks waiting for the owner, and the families' so'm balances: cash, the months of the course, refunds.
+  async function staffPayments(el) {
+    const owner = S.data.role === 'owner';
+    el.innerHTML = `<div class="box"><h3>Tekshirilmagan cheklar</h3><div class="list" id="payList">${spinner}</div></div>
+      <input class="in" id="famQ" placeholder="Oila: ota-ona, farzand yoki telefon" autocomplete="off">
+      <div class="box"><h3>Oilalar balansi</h3><div class="list" id="famList">${spinner}</div></div>`;
+    const loadPays = async () => {
+      const r = await busy(null, () => api('payments'));
+      const box = $('payList'); if (!box) return;
+      if (!r || !r.payments.length) { box.innerHTML = '<p class="empty">Hamma cheklar ko‘rib chiqilgan ✅</p>'; return; }
+      box.innerHTML = r.payments.map((x, i) => `<div class="it" style="align-items:flex-start">
+        ${x.photo ? `<img class="chk-photo" src="${esc(x.photo)}" alt="Chek" data-ph="${i}">` : '<div class="chk-photo" style="display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);text-align:center">chek<br>botda</div>'}
+        <div class="t" style="flex:1"><b>${sum(x.amount)} so‘m · ${x.purpose === 'trial' ? 'sinov darsi' : 'o‘qish uchun'}</b>
+          <small>${esc(x.parent)}${x.phone ? ` · <a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>` : ''}</small>
+          ${x.children.length ? `<small>${esc(x.children.join(', '))}</small>` : ''}<small>${esc(fmtShort(x.created_at))}</small>
+          ${owner ? `<div class="btns" style="margin-top:6px"><button class="btn sm" type="button" data-pd="${i}" data-ok="1">✅ Tasdiqlash</button><button class="btn sm line" type="button" data-pd="${i}" data-ok="0">❌ Rad etish</button></div>` : '<small>Tasdiqlash — egasi.</small>'}</div></div>`).join('');
+      box.querySelectorAll('[data-ph]').forEach((im) => im.addEventListener('click', () => openLink(r.payments[Number(im.dataset.ph)].photo)));
+      box.querySelectorAll('[data-pd]').forEach((b) => b.addEventListener('click', async () => {
+        const x = r.payments[Number(b.dataset.pd)], ok = b.dataset.ok === '1';
+        if (!ok && !(await confirmBox(`${x.parent}: ${sum(x.amount)} so‘m chekini rad etasizmi?`))) return;
+        const res = await busy(b, () => api('pay_decide', { id: x.id, ok }));
+        if (!res) return;
+        haptic('success'); toast(ok ? `Tasdiqlandi${res.receipt ? ` · Kvitansiya №${res.receipt.no}` : ''}` : 'Rad etildi');
+        loadPays(); loadFams();
+      }));
+    };
+    let t = 0;
+    const loadFams = async () => {
+      const r = await busy(null, () => api('families', { q: $('famQ') ? $('famQ').value : '' }));
+      const box = $('famList'); if (!box) return;
+      if (!r || !r.families.length) { box.innerHTML = '<p class="empty">Oila topilmadi</p>'; return; }
+      box.innerHTML = r.families.map((f, i) => `<div class="it" data-fam="${i}" style="cursor:pointer"><div class="t"><b>${esc(f.parent)}</b><small>${esc(f.children.map((c) => c.name).join(', '))}${f.phone ? ` · ${esc(f.phone)}` : ''}</small></div><span class="v ${f.balance < 0 ? 'minus' : ''}">${f.balance < 0 ? '−' : ''}${sum(Math.abs(f.balance))}</span></div>`).join('');
+      box.querySelectorAll('[data-fam]').forEach((it) => it.addEventListener('click', () => familySheet(r.families[Number(it.dataset.fam)].parent_id, () => { loadFams(); })));
+    };
+    $('famQ').addEventListener('input', () => { clearTimeout(t); t = setTimeout(loadFams, 350); });
+    loadPays(); loadFams();
+  }
+  async function familySheet(pid, after) {
+    const body = sheet('Oila hisobi', spinner);
+    const draw = async () => {
+      const f = await busy(null, () => api('family', { parent: pid }));
+      if (!f) { closeSheet(); return; }
+      const owner = S.data.role === 'owner';
+      const ST = { new: 'yangi', trial: 'sinovda', student: 'o‘quvchi' };
+      body.innerHTML = `<div class="box soft"><b>${esc(f.parent)}</b><p>${f.phone ? `<a href="tel:${esc(f.phone)}">${esc(f.phone)}</a>` : 'telefon yo‘q'}</p>
+          <p class="big" style="${f.balance < 0 ? 'color:var(--bad)' : ''}">${f.balance < 0 ? '−' : ''}${sum(Math.abs(f.balance))} so‘m</p><p>${f.balance < 0 ? 'qarz' : 'oldindan to‘lov'}</p></div>
+        <div class="btns"><button class="btn sm coral" type="button" id="fCash">+ Naqd to‘lov</button>${owner ? '<button class="btn sm line" type="button" id="fAdj">Qaytarish / tuzatish</button>' : ''}</div>
+        <div class="list">${f.children.map((c) => `<div class="it"><div class="t"><b>${esc(c.name)}, ${c.age} yosh</b><small>${esc(ST[c.status] || c.status)}</small></div>${owner && c.status === 'student' ? `<button class="btn sm light" type="button" data-month="${esc(c.id)}">Oy boshlandi</button>` : ''}</div>`).join('')}</div>
+        <div class="box"><h3>Hisob tarixi</h3><div class="list" id="famLines">${moneyListHtml(f.lines)}</div></div>`;
+      bindMoneyList(body.querySelector('#famLines'), f.lines);
+      body.querySelector('#fCash').addEventListener('click', () => cashForm(f, async () => { await draw(); after && after(); }));
+      const adj = body.querySelector('#fAdj');
+      if (adj) adj.addEventListener('click', () => adjustForm(f, async () => { await draw(); after && after(); }));
+      body.querySelectorAll('[data-month]').forEach((b) => b.addEventListener('click', () => monthForm(b.dataset.month, async () => { await draw(); after && after(); })));
+    };
+    await draw();
+  }
+  function cashForm(f, after) {
+    let purpose = f.trial_due ? 'trial' : 'course';
+    sheet('Naqd to‘lov', `<p class="muted">${esc(f.parent)} · pulni qabul qilganingizdan keyin kiriting. Kvitansiya avtomatik yoziladi.</p>
+      ${f.trial_due ? `<div class="seg" id="cashKind"><button type="button" data-k="trial" class="on">Sinov darsi (${f.trial_due} ta)</button><button type="button" data-k="course">O‘qish uchun</button></div>` : ''}
+      <label class="f" id="cashAmtL" ${purpose === 'trial' ? 'hidden' : ''}>Summa, so‘m<input class="in" id="cashAmt" type="number" inputmode="numeric" placeholder="Masalan: 480000"></label>
+      <label class="f">Izoh<input class="in" id="cashNote" maxlength="120" placeholder="ixtiyoriy"></label>
+      <button class="btn coral" type="button" id="cashGo">Saqlash</button>`, (body) => {
+      const seg = body.querySelector('#cashKind');
+      if (seg) seg.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-k]'); if (!b) return;
+        purpose = b.dataset.k; seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+        body.querySelector('#cashAmtL').hidden = purpose === 'trial';
+      });
+      body.querySelector('#cashGo').addEventListener('click', async (e) => {
+        const r = await busy(e.currentTarget, () => api('cash_add', { parent: f.parent_id, purpose, amount: Math.round(Number(body.querySelector('#cashAmt').value)), note: body.querySelector('#cashNote').value }));
+        if (!r) return;
+        haptic('success'); toast(`Saqlandi${r.receipt ? ` · Kvitansiya №${r.receipt.no}` : ''}`); closeSheet(); after && after();
+      });
+    });
+  }
+  async function monthForm(childId, after) {
+    const q = await busy(null, () => api('month_quote', { child: childId }));
+    if (!q) return;
+    sheet(`Oy boshlandi: ${q.name}`, `<p class="muted">Kurs narxi ${sum(q.course)} so‘m${q.pct ? `, «${esc(q.season || 'mavsum')}» chegirmasi −${q.pct}%` : ''}. Summani o‘zgartirish mumkin. Hozirgi balans: ${q.balance < 0 ? '−' : ''}${sum(Math.abs(q.balance))} so‘m.</p>
+      <label class="f">Yechiladigan summa, so‘m<input class="in" id="mAmt" type="number" inputmode="numeric" value="${q.price}"></label>
+      <label class="f">Izoh<input class="in" id="mNote" maxlength="120" placeholder="Masalan: dekabr oyi"></label>
+      <button class="btn coral" type="button" id="mGo">Balansdan yechish</button>`, (body) => {
+      body.querySelector('#mGo').addEventListener('click', async (e) => {
+        const r = await busy(e.currentTarget, () => api('month_charge', { child: childId, amount: Math.round(Number(body.querySelector('#mAmt').value)), note: body.querySelector('#mNote').value }));
+        if (!r) return;
+        haptic('success'); toast(`Yechildi · balans ${r.balance < 0 ? '−' : ''}${sum(Math.abs(r.balance))} so‘m`); closeSheet(); after && after();
+      });
+    });
+  }
+  function adjustForm(f, after) {
+    let kind = 'refund';
+    sheet('Qaytarish / tuzatish', `<div class="seg" id="adjKind"><button type="button" data-k="refund" class="on">Pul qaytarildi</button><button type="button" data-k="adjust">Tuzatish (±)</button></div>
+      <label class="f">Summa, so‘m<input class="in" id="adjAmt" type="number" inputmode="numeric" placeholder="Masalan: 99000"></label>
+      <p class="muted" id="adjHint">Ota-onaga naqd qaytarilgan pul — balansdan yechiladi.</p>
+      <label class="f">Izoh<input class="in" id="adjNote" maxlength="120"></label>
+      <button class="btn coral" type="button" id="adjGo">Saqlash</button>`, (body) => {
+      body.querySelector('#adjKind').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-k]'); if (!b) return;
+        kind = b.dataset.k; body.querySelectorAll('#adjKind button').forEach((x) => x.classList.toggle('on', x === b));
+        body.querySelector('#adjHint').textContent = kind === 'refund' ? 'Ota-onaga naqd qaytarilgan pul — balansdan yechiladi.' : 'Musbat yoki manfiy son: xatoni tuzatish uchun.';
+      });
+      body.querySelector('#adjGo').addEventListener('click', async (e) => {
+        const r = await busy(e.currentTarget, () => api('money_adjust', { parent: f.parent_id, kind, amount: Math.round(Number(body.querySelector('#adjAmt').value)), note: body.querySelector('#adjNote').value }));
+        if (!r) return;
+        haptic('success'); toast('Saqlandi'); closeSheet(); after && after();
+      });
+    });
   }
   const spinner = '<div class="load" style="min-height:120px"><div class="spin"></div></div>';
 
@@ -1041,7 +1417,8 @@ a{color:var(--coral-t)}
     const d = await busy(null, () => api('state'));
     if (!d) return;
     S.data = d;
-    S.child = d.children.find((c) => S.child && c.id === S.child.id) || d.children.find((c) => c.open) || d.children[0] || null;
+    const saved = store.get('sa_child', '');
+    S.child = d.children.find((c) => S.child && c.id === S.child.id) || d.children.find((c) => c.id === saved) || d.children.find((c) => c.open) || d.children[0] || null;
     renderAll(); wakeOrSleep(false);
   }
 
@@ -1092,8 +1469,8 @@ a{color:var(--coral-t)}
     if (MOCK_AS === 'student') Object.assign(kid, { status: 'student', access_until: null, points: 412, level: 3, level_name: 'Video oladi', next: 600, prev: 350, month_points: 236, coins: 650, coins_som: 65000, discount: 60000, rank: 4, league: 'month' });
     const booking = { code: 'K7M2Q', child: 'Ali', child_id: 'c1', status: MOCK_AS === 'expired' ? 'attended' : 'paid', hold_until: null, access_until: kid.access_until, lesson: { starts_at: iso(MOCK_AS === 'expired' ? past - 48 * H : lessonAt), duration_min: 45 }, can_move: MOCK_AS !== 'expired', want_main: false, report: MOCK_AS === 'expired' ? { ratings: { nutq: 4, kamera: 3, matematika: 5 }, comment: 'Tez aytishni zo‘r aytdi' } : null, offer: { course: 600000, pct: 20, season: 'Qorbo‘ron', after: 480000, credit: MOCK_AS === 'expired' ? 0 : 99000, final: 381000, until: MOCK_AS === 'expired' ? null : kid.access_until } };
     const m = {
-      kids: MOCK_AS === 'guest' ? [] : [kid],
-      bookings: MOCK_AS === 'guest' || MOCK_AS === 'student' ? [] : [booking],
+      kids: ['guest', 'new'].includes(MOCK_AS) ? [] : [kid],
+      bookings: ['guest', 'new', 'student'].includes(MOCK_AS) ? [] : [booking],
       role,
       history: [{ type: 'ball', kind: 'dz', amount: 8, note: 'Tez aytish 3⭐', at: iso(now - 20 * H) }, { type: 'ball', kind: 'dz', amount: 7, note: 'Tez aytish 2⭐', at: iso(now - 44 * H) }, { type: 'ball', kind: 'welcome', amount: 10, note: 'Xush kelibsiz', at: iso(now - 46 * H) }].concat(MOCK_AS === 'student' ? [{ type: 'tanga', kind: 'order', amount: 650, note: '«Gulzor» kafesi uchun video', at: iso(now - 5 * 24 * H) }] : []),
       lessons: [{ id: 'l1', starts_at: iso(lessonAt), duration_min: 45, seats: 15, title: 'Ochiq sinov darsi', teacher_id: null, status: 'open', booked: 6, paid: 4, came: 0 }, { id: 'l2', starts_at: iso(now - 10 * 60000), duration_min: 45, seats: 15, title: 'Ochiq sinov darsi', teacher_id: 1, status: 'open', booked: 3, paid: 3, came: 1 }],
@@ -1103,14 +1480,80 @@ a{color:var(--coral-t)}
       settings: { card: { number: '', holder: '' }, center: { address: 'Farg‘ona (namuna manzil)', landmark: '', map_url: '' }, prices: { price: 99000, course_price: 600000 }, discounts: [{ until: '2026-12-01T00:00:00+05:00', pct: 20, name: 'Qorbo‘ron' }], referral: { inviter_coins: 500, friend_discount: 20000 }, bot: 'SuperIntellektBot' },
       staff: [{ telegram_id: 11, name: 'Zarina ustoz', username: 'zarina_t', status: 'active', role: 'teacher' }, { telegram_id: 12, name: 'Akmal', username: null, status: 'pending', role: 'teacher' }],
     };
+    const fresh = ['guest', 'new'].includes(MOCK_AS);
+    const rc = (no, amount, method, purpose, at) => ({ no, code: 'ABCDEFGH23', url: 'https://platform770uz-dev.github.io/yba-kvitansiya/v.html?c=ABCDEFGH23', paid_at: at, payer: 'Dilnoza Karimova', child: 'Ali', purpose, amount, method, footer: 'Bu toʻlov kvitansiyasi. Davlat soliq xizmatining fiskal cheki emas.' });
+    m.rc = rc;
+    m.phone = !fresh;
+    m.card = { number: '8600 0000 0000 0000', holder: 'Namuna karta egasi' };
+    m.pending = [];
+    m.lines = fresh ? [] : MOCK_AS === 'student'
+      ? [{ kind: 'cash', amount: 381000, note: 'Naqd to‘lov', at: iso(now - 3 * 24 * H), receipt: rc('000131', 381000, 'Naqd', 'Oʻqish uchun oldindan toʻlov (Super Intellekt Kids)', iso(now - 3 * 24 * H)) }, { kind: 'month', amount: -480000, note: 'O‘qish oyi: Ali', at: iso(now - 3 * 24 * H), receipt: null }, { kind: 'payment', amount: 99000, note: 'Sinov darsi to‘lovi (karta)', at: iso(now - 9 * 24 * H), receipt: rc('000118', 99000, 'Karta', 'Sinov mashgʻuloti', iso(now - 9 * 24 * H)) }]
+      : [{ kind: 'payment', amount: 99000, note: 'Sinov darsi to‘lovi (karta)', at: iso(now - 30 * H), receipt: rc('000124', 99000, 'Karta', 'Sinov mashgʻuloti', iso(now - 30 * H)) }];
+    m.balance = m.lines.reduce((a, x) => a + x.amount, 0);
+    m.notices = fresh ? [] : [
+      { id: 3, kind: 'dz', title: '+8 ball', body: 'Ali: bugungi tez aytish ⭐⭐⭐', data: {}, read_at: null, created_at: iso(now - 20 * H) },
+      { id: 2, kind: 'lesson', title: 'Sinov darsi yaqin', body: 'Ali — ertaga 10:00 · Farg‘ona (namuna manzil)', data: {}, read_at: null, created_at: iso(now - 22 * H) },
+      { id: 1, kind: 'payment', title: 'Sinov darsi to‘lovi tasdiqlandi', body: '+99 000 so‘m · balans 99 000 so‘m', data: { receipt: m.lines.length ? m.lines[m.lines.length - 1].receipt : null }, read_at: iso(now - 28 * H), created_at: iso(now - 30 * H) },
+    ];
+    m.payments = [{ id: 'p1', purpose: 'trial', amount: 99000, created_at: iso(now - 15 * 60000), source: 'app', photo: 'img/base.webp', parent_id: 21, parent: 'Kamola', phone: '+998900000005', children: ['Sardor (11)'] }, { id: 'p2', purpose: 'course', amount: 480000, created_at: iso(now - 40 * 60000), source: 'chat', photo: null, parent_id: 22, parent: 'Nodira', phone: '+998900000001', children: [] }];
+    m.families = [{ parent_id: 22, parent: 'Nodira', phone: '+998900000001', balance: -381000, trial_due: 0, children: [{ id: 'c2', name: 'Madina', age: 8, status: 'student' }] }, { parent_id: 21, parent: 'Kamola', phone: '+998900000005', balance: 0, trial_due: 1, children: [{ id: 'c3', name: 'Sardor', age: 11, status: 'new' }] }];
     return m;
   }
   function mockApi(action, b) {
     if (!M) M = mockInit();
     const ok = (x) => JSON.parse(JSON.stringify(Object.assign({ ok: true }, x)));
     const kid = M.kids[0];
+    const fail = (code) => { const e = new Error(code); e.code = code; throw e; };
+    const nowIso = new Date().toISOString();
     switch (action) {
-      case 'state': return ok({ me: { id: 1, name: 'Dilnoza Karimova' }, role: M.role, children: M.kids, bookings: M.bookings, referral: M.kids.length ? { code: 'JBQGW3', link: 'https://t.me/SuperIntellektBot?start=r_JBQGW3', invited: 2, paid: 1, coins: 500, friend_discount: 20000 } : null, center: M.settings.center, prices: M.settings.prices, bot: 'SuperIntellektBot', levels: [0, 150, 350, 600, 900], level_names: SKILLS.map((s) => s[1]), coin_som: 100, discount_max_pct: 10, now: new Date().toISOString() });
+      case 'state': return ok({ me: { id: 1, name: 'Dilnoza Karimova', first: 'Dilnoza', phone: M.phone }, role: M.role, children: M.kids, bookings: M.bookings, referral: M.kids.length ? { code: 'JBQGW3', link: 'https://t.me/SuperIntellektBot?start=r_JBQGW3', invited: 2, paid: 1, coins: 500, friend_discount: 20000 } : null, money: { balance: M.balance }, unread: M.notices.filter((n) => !n.read_at).length, pending: M.pending, card: M.card, price: 99000, center: M.settings.center, prices: M.settings.prices, bot: 'SuperIntellektBot', levels: [0, 150, 350, 600, 900], level_names: SKILLS.map((s) => s[1]), coin_som: 100, discount_max_pct: 10, month_cap: 60000, now: nowIso });
+      case 'onboard': {
+        if (!String(b.child_name || '').trim() || !b.age) fail('child');
+        const id = `c${M.kids.length + 1}`;
+        M.kids.push({ id, name: String(b.child_name).trim(), age: b.age, bear: 'Super Ayiq', status: 'new', open: false, access_until: null, points: 0, level: 1, level_name: 'Gapiradi', next: 150, prev: 0, streak: 0, dz_today: null, month_points: 0, b2b_points: 300, coins: 0, coins_som: 0, discount: 0, rank: null, league: 'week' });
+        return ok({ child: id });
+      }
+      case 'contact': M.phone = true; return ok({ phone: true });
+      case 'redeem': if (String(b.code || '').length !== 6) fail('code'); return ok({ redeemed: true });
+      case 'slots': return ok({ slots: [{ id: 'l1', starts_at: M.lessons[0].starts_at, duration_min: 45, free: 9, title: 'Ochiq sinov darsi' }, { id: 'l3', starts_at: new Date(Date.now() + 74 * 3600000).toISOString(), duration_min: 45, free: 12, title: 'Ochiq sinov darsi' }] });
+      case 'book': {
+        const k = M.kids.find((x) => x.id === b.child); const at = b.lesson === 'l3' ? Date.now() + 74 * 3600000 : Date.parse(M.lessons[0].starts_at);
+        M.bookings = M.bookings.filter((x) => x.child_id !== k.id);
+        M.bookings.unshift({ code: 'N7Q2X', child: k.name, child_id: k.id, status: 'pending_payment', hold_until: new Date(Date.now() + 2 * 3600000).toISOString(), access_until: null, lesson: { starts_at: new Date(at).toISOString(), duration_min: 45 }, can_move: true, want_main: false, report: null, offer: {} });
+        return ok({ booking: { code: 'N7Q2X' }, price: 99000 });
+      }
+      case 'move': { const x = M.bookings.find((y) => y.code === b.code); if (x) x.lesson = { starts_at: new Date(Date.now() + 74 * 3600000).toISOString(), duration_min: 45 }; return ok({}); }
+      case 'pay_check': {
+        if (!String(b.image || '').startsWith('data:image/')) fail('image');
+        if (b.purpose === 'trial') M.bookings.forEach((x) => { if (x.status === 'pending_payment') x.status = 'check_sent'; });
+        M.pending.push({ id: `p${Date.now()}`, purpose: b.purpose, amount: b.purpose === 'trial' ? 99000 : b.amount, created_at: nowIso });
+        return ok({ payment: { status: 'pending' } });
+      }
+      case 'notices': return ok({ notices: M.notices, unread: M.notices.filter((n) => !n.read_at).length });
+      case 'notices_read': M.notices.forEach((n) => { n.read_at = n.read_at || nowIso; }); return ok({ unread: 0 });
+      case 'money': return ok({ balance: M.balance, lines: M.lines, pending: M.pending });
+      case 'coins_to_money': {
+        const k = M.kids.find((x) => x.id === b.child), n = Number(b.coins);
+        if (!(n > 0) || n > k.coins) fail('balance');
+        if (n * 100 > 60000) fail('cap');
+        k.coins -= n; k.coins_som = k.coins * 100; M.balance += n * 100;
+        M.lines.unshift({ kind: 'coins', amount: n * 100, note: 'Tangalardan', at: nowIso, receipt: null });
+        return ok({ balance: M.balance });
+      }
+      case 'payments': return ok({ payments: M.payments });
+      case 'pay_decide': M.payments = M.payments.filter((x) => x.id !== b.id); return ok({ done: true, status: b.ok ? 'confirmed' : 'rejected', receipt: b.ok ? M.rc('000140', 99000, 'Karta', 'Sinov mashgʻuloti', nowIso) : null });
+      case 'families': { const q = String(b.q || '').toLowerCase(); return ok({ families: M.families.filter((f) => !q || f.parent.toLowerCase().includes(q) || f.children.some((c) => c.name.toLowerCase().includes(q))) }); }
+      case 'family': { const f = M.families.find((x) => x.parent_id === b.parent) || M.families[0]; return ok(Object.assign({}, f, { lines: M.lines })); }
+      case 'cash_add': {
+        const f = M.families.find((x) => x.parent_id === b.parent) || M.families[0];
+        const amount = b.purpose === 'trial' ? 99000 * (f.trial_due || 1) : Number(b.amount);
+        if (!(amount >= 1000)) fail('amount');
+        f.balance += amount; if (b.purpose === 'trial') f.trial_due = 0;
+        return ok({ balance: f.balance, receipt: M.rc('000141', amount, 'Naqd', b.purpose === 'trial' ? 'Sinov mashgʻuloti' : 'Oʻqish uchun oldindan toʻlov (Super Intellekt Kids)', nowIso) });
+      }
+      case 'month_quote': return ok({ child: b.child, name: 'Madina', status: 'student', price: 480000, course: 600000, pct: 20, season: 'Qorbo‘ron', balance: (M.families[0] || {}).balance || 0 });
+      case 'month_charge': { const f = M.families[0]; if (!(Number(b.amount) >= 1000)) fail('amount'); f.balance -= Number(b.amount); return ok({ balance: f.balance }); }
+      case 'money_adjust': { const f = M.families.find((x) => x.parent_id === b.parent) || M.families[0]; const a = Number(b.amount); if (!a) fail('amount'); f.balance += b.kind === 'refund' ? -Math.abs(a) : a; return ok({ balance: f.balance }); }
       case 'history': return ok({ items: M.history });
       case 'rating': return ok({ league: kid.league, prize: kid.league === 'month' ? 100000 : 0, me: { place: 2, points: kid.points }, top: [{ place: 1, name: 'Madina', points: 236, me: false }, { place: 2, name: 'Ali', points: kid.points, me: true }, { place: 3, name: 'Jasur', points: 61, me: false }] });
       case 'bear_name': kid.bear = String(b.name || '').trim() || kid.bear; return ok({ bear: kid.bear });
