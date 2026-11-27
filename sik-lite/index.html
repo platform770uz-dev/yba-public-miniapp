@@ -721,16 +721,40 @@ a{color:var(--coral-t)}
     const d = S.data, card = d.card || {}, trial = purpose === 'trial';
     const due = trial ? Math.max(1, d.bookings.filter((b) => b.status === 'pending_payment').length) : 0;
     const amount = trial ? d.price * due : Math.max(0, -(d.money ? d.money.balance : 0));
+    const center = d.center || {};
     let image = '';
     sheet(trial ? 'Sinov darsi to‘lovi' : 'Balansni to‘ldirish', `
       ${trial ? `<div class="box soft"><p class="muted">To‘lov summasi</p><p class="big">${sum(amount)} so‘m</p>${due > 1 ? `<p>${due} ta farzand uchun</p>` : ''}</div>`
-        : `<label class="f">Summa, so‘m<input class="in" id="payAmt" type="number" inputmode="numeric" min="10000" value="${amount || ''}" placeholder="Masalan: 480000"></label>${amount ? `<p class="muted">Qarz: ${sum(amount)} so‘m</p>` : ''}`}
-      ${card.number ? `<div class="cardno"><div><small class="muted">Karta raqami</small><br><b>${esc(card.number)}</b>${card.holder ? `<br><small class="muted">${esc(card.holder)}</small>` : ''}</div><button class="btn sm light" type="button" id="cardCopy" aria-label="Nusxa">${ic('copy', 16)}</button></div>`
-        : '<p class="muted">Karta raqami hali kiritilmagan — birozdan keyin qayta oching yoki operatorga yozing.</p>'}
-      <p class="muted">1) Kartaga o‘tkazing. 2) Chek skrinshotini yuklang. 3) Tasdiqlangach 🔔 bildirishnoma va kvitansiya keladi.</p>
-      <img class="prev" id="payPrev" hidden alt="Chek">
-      <label class="btn line upl">${ic('upload', 18).replace('class="ic"', 'class="ic" style="display:inline;vertical-align:-4px;margin-right:6px"')}Chek rasmini tanlash<input type="file" id="payFile" accept="image/*"></label>
-      <button class="btn coral" type="button" id="paySend" disabled>Yuborish</button>`, (body) => {
+        : `<div class="seg" id="payWay"><button type="button" data-w="card" class="on">💳 Karta</button><button type="button" data-w="cash">💵 Naqd pul</button></div>
+          <label class="f">Summa, so‘m<input class="in" id="payAmt" type="number" inputmode="numeric" min="10000" value="${amount || ''}" placeholder="Masalan: 480000"></label>${amount ? `<p class="muted">Qarz: ${sum(amount)} so‘m</p>` : ''}`}
+      <div id="viaCard" style="display:flex;flex-direction:column;gap:12px">
+        ${card.number ? `<div class="cardno"><div><small class="muted">Karta raqami</small><br><b>${esc(card.number)}</b>${card.holder ? `<br><small class="muted">${esc(card.holder)}</small>` : ''}</div><button class="btn sm light" type="button" id="cardCopy" aria-label="Nusxa">${ic('copy', 16)}</button></div>`
+          : '<p class="muted">Karta raqami hali kiritilmagan — birozdan keyin qayta oching yoki operatorga yozing.</p>'}
+        <p class="muted">1) Kartaga o‘tkazing. 2) Chek skrinshotini yuklang. 3) Tasdiqlangach 🔔 bildirishnoma va kvitansiya keladi.</p>
+        <img class="prev" id="payPrev" hidden alt="Chek">
+        <label class="btn line upl">${ic('upload', 18).replace('class="ic"', 'class="ic" style="display:inline;vertical-align:-4px;margin-right:6px"')}Chek rasmini tanlash<input type="file" id="payFile" accept="image/*"></label>
+        <button class="btn coral" type="button" id="paySend" disabled>Yuborish</button>
+      </div>
+      ${trial ? '' : `<div id="viaCash" hidden style="display:flex;flex-direction:column;gap:12px">
+        <div class="box soft"><p>💵 Naqd pulni markazda administratorga topshiring. U pulni qabul qilgach, summa balansga tushadi va 🔔 kvitansiya keladi.</p>${center.address ? `<p>📍 ${esc(center.address)}${center.landmark ? ` · ${esc(center.landmark)}` : ''}</p>` : ''}</div>
+        <button class="btn coral" type="button" id="cashSend">So‘rov yuborish</button>
+      </div>`}`, (body) => {
+      const way = body.querySelector('#payWay');
+      if (way) way.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-w]'); if (!b) return;
+        way.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+        body.querySelector('#viaCard').hidden = b.dataset.w !== 'card';
+        body.querySelector('#viaCash').hidden = b.dataset.w !== 'cash';
+        haptic('light');
+      });
+      const cs = body.querySelector('#cashSend');
+      if (cs) cs.addEventListener('click', async (e) => {
+        const amt = Math.round(Number(body.querySelector('#payAmt').value));
+        if (!(amt >= 10000)) { toast('Summani kiriting (kamida 10 000 so‘m)'); return; }
+        const r = await busy(e.currentTarget, () => api('pay_cash', { amount: amt }));
+        if (!r) return;
+        haptic('success'); closeAllSheets(); toast('So‘rov yuborildi — markazda administratorga to‘lang'); await refresh();
+      });
       const cp = body.querySelector('#cardCopy');
       if (cp) cp.addEventListener('click', () => copy(String(card.number).replace(/\s+/g, '')));
       body.querySelector('#payFile').addEventListener('change', async (e) => {
@@ -916,7 +940,7 @@ a{color:var(--coral-t)}
       <div class="row"><h1 class="h2">Hamyon</h1>${d.children.length > 1 ? `<span class="pill gray">${esc(c.name)}</span>` : ''}</div>
       <div class="card"><small>Balans · o‘qish uchun oldindan to‘lov</small><strong class="${bal < 0 ? 'neg' : ''}">${bal < 0 ? '−' : ''}${sum(Math.abs(bal))} so‘m</strong>
         <div class="row"><small>${bal < 0 ? 'Qarz: to‘lov kerak' : 'O‘qish oylari shu balansdan yechiladi'}</small><button type="button" id="topUp">To‘ldirish</button></div></div>
-      ${(d.pending || []).length ? `<div class="box soft"><p>⏳ Chek tekshirilmoqda: ${d.pending.map((x) => `${sum(x.amount)} so‘m`).join(', ')}</p></div>` : ''}
+      ${(d.pending || []).length ? `<div class="box soft">${d.pending.map((x) => `<div class="row"><p style="margin:0;color:var(--ink2)">${x.method === 'cash' ? '💵 Naqd to‘lov kutilmoqda' : '⏳ Chek tekshirilmoqda'}: <b>${sum(x.amount)} so‘m</b></p>${x.method === 'cash' ? `<button class="btn sm line" type="button" data-pc="${esc(x.id)}">Bekor qilish</button>` : ''}</div>`).join('')}${d.pending.some((x) => x.method === 'cash') ? '<p>Naqd pulni markazda administratorga topshiring — u tasdiqlagach balansga tushadi.</p>' : ''}</div>` : ''}
       <div class="coinc"><div><small>Tanga · ${esc(c.name)}</small><strong>${sum(c.coins)} tanga</strong><small>≈ ${sum(c.coins_som)} so‘m · 1 tanga = ${d.coin_som || 100} so‘m</small></div>
         ${c.coins > 0 ? '<button class="btn sm coral" type="button" id="c2m">Balansga</button>' : `<button class="shop" type="button" id="shopBtn2" style="width:64px;height:64px">${ic('bag', 20)}Do‘kon</button>`}</div>
       <div class="box"><div class="row"><h3>Hisob tarixi</h3><span class="muted">so‘m</span></div><div class="list" id="mlist">${spinner}</div></div>
@@ -931,6 +955,12 @@ a{color:var(--coral-t)}
         <p>🛍 Do‘kon — tez orada</p></div>
       <div class="box"><div class="row"><h3>Ball va tanga tarixi</h3></div><div class="list" id="hist">${spinner}</div></div>`;
     $('topUp').addEventListener('click', () => openPay('course'));
+    v.querySelectorAll('[data-pc]').forEach((b) => b.addEventListener('click', async () => {
+      if (!(await confirmBox('Naqd to‘lov so‘rovini bekor qilasizmi?'))) return;
+      const r = await busy(b, () => api('pay_cancel', { id: b.dataset.pc }));
+      if (!r) return;
+      toast('So‘rov bekor qilindi'); await refresh(); renderWallet();
+    }));
     if ($('shopBtn2')) $('shopBtn2').addEventListener('click', openShop);
     if ($('c2m')) $('c2m').addEventListener('click', () => openC2M(c));
     api('money').then((m) => {
@@ -1019,11 +1049,11 @@ a{color:var(--coral-t)}
       const box = $('payList'); if (!box) return;
       if (!r || !r.payments.length) { box.innerHTML = '<p class="empty">Hamma cheklar ko‘rib chiqilgan ✅</p>'; return; }
       box.innerHTML = r.payments.map((x, i) => `<div class="it" style="align-items:flex-start">
-        ${x.photo ? `<img class="chk-photo" src="${esc(x.photo)}" alt="Chek" data-ph="${i}">` : '<div class="chk-photo" style="display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);text-align:center">chek<br>botda</div>'}
-        <div class="t" style="flex:1"><b>${sum(x.amount)} so‘m · ${x.purpose === 'trial' ? 'sinov darsi' : 'o‘qish uchun'}</b>
+        ${x.photo ? `<img class="chk-photo" src="${esc(x.photo)}" alt="Chek" data-ph="${i}">` : `<div class="chk-photo" style="display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);text-align:center">${x.method === 'cash' ? '💵<br>naqd' : 'chek<br>botda'}</div>`}
+        <div class="t" style="flex:1"><b>${sum(x.amount)} so‘m · ${x.method === 'cash' ? 'naqd, markazda' : x.purpose === 'trial' ? 'sinov darsi' : 'o‘qish uchun'}</b>
           <small>${esc(x.parent)}${x.phone ? ` · <a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>` : ''}</small>
           ${x.children.length ? `<small>${esc(x.children.join(', '))}</small>` : ''}<small>${esc(fmtShort(x.created_at))}</small>
-          ${owner ? `<div class="btns" style="margin-top:6px"><button class="btn sm" type="button" data-pd="${i}" data-ok="1">✅ Tasdiqlash</button><button class="btn sm line" type="button" data-pd="${i}" data-ok="0">❌ Rad etish</button></div>` : '<small>Tasdiqlash — egasi.</small>'}</div></div>`).join('');
+          ${owner || x.method === 'cash' ? `<div class="btns" style="margin-top:6px"><button class="btn sm" type="button" data-pd="${i}" data-ok="1">${x.method === 'cash' ? '✅ Pul qabul qilindi' : '✅ Tasdiqlash'}</button><button class="btn sm line" type="button" data-pd="${i}" data-ok="0">❌ Rad etish</button></div>` : '<small>Karta chekini egasi tasdiqlaydi.</small>'}</div></div>`).join('');
       box.querySelectorAll('[data-ph]').forEach((im) => im.addEventListener('click', () => openLink(r.payments[Number(im.dataset.ph)].photo)));
       box.querySelectorAll('[data-pd]').forEach((b) => b.addEventListener('click', async () => {
         const x = r.payments[Number(b.dataset.pd)], ok = b.dataset.ok === '1';
@@ -1495,7 +1525,9 @@ a{color:var(--coral-t)}
       { id: 2, kind: 'lesson', title: 'Sinov darsi yaqin', body: 'Ali — ertaga 10:00 · Farg‘ona (namuna manzil)', data: {}, read_at: null, created_at: iso(now - 22 * H) },
       { id: 1, kind: 'payment', title: 'Sinov darsi to‘lovi tasdiqlandi', body: '+99 000 so‘m · balans 99 000 so‘m', data: { receipt: m.lines.length ? m.lines[m.lines.length - 1].receipt : null }, read_at: iso(now - 28 * H), created_at: iso(now - 30 * H) },
     ];
-    m.payments = [{ id: 'p1', purpose: 'trial', amount: 99000, created_at: iso(now - 15 * 60000), source: 'app', photo: 'img/base.webp', parent_id: 21, parent: 'Kamola', phone: '+998900000005', children: ['Sardor (11)'] }, { id: 'p2', purpose: 'course', amount: 480000, created_at: iso(now - 40 * 60000), source: 'chat', photo: null, parent_id: 22, parent: 'Nodira', phone: '+998900000001', children: [] }];
+    m.payments = [{ id: 'p1', purpose: 'trial', method: 'card', amount: 99000, created_at: iso(now - 15 * 60000), source: 'app', photo: 'img/base.webp', parent_id: 21, parent: 'Kamola', phone: '+998900000005', children: ['Sardor (11)'] },
+      { id: 'p3', purpose: 'course', method: 'cash', amount: 600000, created_at: iso(now - 25 * 60000), source: 'app', photo: null, parent_id: 23, parent: 'Bahodir', phone: '+998900000002', children: [] },
+      { id: 'p2', purpose: 'course', method: 'card', amount: 480000, created_at: iso(now - 40 * 60000), source: 'chat', photo: null, parent_id: 22, parent: 'Nodira', phone: '+998900000001', children: [] }];
     m.families = [{ parent_id: 22, parent: 'Nodira', phone: '+998900000001', balance: -381000, trial_due: 0, children: [{ id: 'c2', name: 'Madina', age: 8, status: 'student' }] }, { parent_id: 21, parent: 'Kamola', phone: '+998900000005', balance: 0, trial_due: 1, children: [{ id: 'c3', name: 'Sardor', age: 11, status: 'new' }] }];
     return m;
   }
@@ -1526,9 +1558,16 @@ a{color:var(--coral-t)}
       case 'pay_check': {
         if (!String(b.image || '').startsWith('data:image/')) fail('image');
         if (b.purpose === 'trial') M.bookings.forEach((x) => { if (x.status === 'pending_payment') x.status = 'check_sent'; });
-        M.pending.push({ id: `p${Date.now()}`, purpose: b.purpose, amount: b.purpose === 'trial' ? 99000 : b.amount, created_at: nowIso });
+        M.pending.push({ id: `p${Date.now()}`, purpose: b.purpose, method: 'card', amount: b.purpose === 'trial' ? 99000 : b.amount, created_at: nowIso });
         return ok({ payment: { status: 'pending' } });
       }
+      case 'pay_cash': {
+        if (!(Number(b.amount) >= 10000)) fail('amount');
+        const id = `p${Date.now()}`;
+        M.pending.push({ id, purpose: 'course', method: 'cash', amount: Number(b.amount), created_at: nowIso });
+        return ok({ payment: { id, method: 'cash', status: 'pending' } });
+      }
+      case 'pay_cancel': M.pending = M.pending.filter((x) => x.id !== b.id); return ok({ cancelled: true });
       case 'notices': return ok({ notices: M.notices, unread: M.notices.filter((n) => !n.read_at).length });
       case 'notices_read': M.notices.forEach((n) => { n.read_at = n.read_at || nowIso; }); return ok({ unread: 0 });
       case 'money': return ok({ balance: M.balance, lines: M.lines, pending: M.pending });
