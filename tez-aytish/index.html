@@ -1010,7 +1010,7 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
   // Speech detection: ignore the first 300 ms (tap, start haptic, mic click), count a loud stretch of 120 ms+ as the
   // start of speech, stop on silence only after 300 ms+ of speech, and never send less than 250 ms to the server.
   const IGNORE_MS = 300, ONSET_MS = 120, MIN_SPEECH_MS = 300, MIN_SUBMIT_MS = 250;
-  const PAGE_VERSION = 'v18';
+  const PAGE_VERSION = 'v19';
   const CONSENT_KEY = 'tez_consent_v3', PROGRESS_KEY = 'tez_progress_v1', SOUND_KEY = 'tez_sound_v1';
   const RING = 377; // circumference of the timer ring (r = 60)
   // Modules group the tongue twisters by the sound they train (ids as on the server). Month-1 plan: one module a
@@ -1028,6 +1028,10 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
   const inTelegram = !!(tg && tg.initData);
   const query = new URLSearchParams(location.search);
   const mock = !inTelegram && query.has('mock');
+  // Super Intellekt Kids: @SuperIntellektBot opens the trainer for the child's one daily tongue twister (?lite=1&c=<child>);
+  // the server picks the tongue twister, and the stars go to the child's bear in the Mini App ../sik-lite/.
+  const lite = query.has('lite');
+  const liteChild = /^[0-9a-f-]{36}$/i.test(query.get('c') || '') ? query.get('c') : '';
 
   const store = {
     get(key, fallback) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; } },
@@ -1218,7 +1222,8 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
       // &as=child: a child (consent first); &as=soon: a child while the speech check is closed for children.
       const audio = query.get('mock') !== 'noaudio', as = query.get('as');
       return { ok: true, isAdmin: !as, sttReady: as !== 'soon', sttProvider: 'VoiceLab (Aisha)',
-        twisters: list.map(([id, level, text]) => ({ id, level, text, audio: audio ? mockVoice(text) : null })) };
+        twisters: list.map(([id, level, text]) => ({ id, level, text, audio: audio ? mockVoice(text) : null })),
+        ...(lite ? { lite: { open: query.get('closed') === null, child: '00000000-0000-4000-8000-000000000001', name: 'Ali', age: 9, done: null, twisterId: 6 } } : {}) };
     }
     if (path === 'check') {
       const card = state.recCard, t = card.t;
@@ -1230,7 +1235,8 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
       if (state.hw) MOCKP.home[`${state.hw.studentId}|${state.hw.lessonKey}|${t.id}`] = stars;
       return { ok: true, status: 'Success', passed: !fail, confidence: 0.91, recognized: fail ? `${toks[0]} ${heard}` : t.text, extras: [],
         words: toks.map((d, i) => ({ d, t: d.toLowerCase(), h: fail && i === 1 ? heard : d.toLowerCase(),
-          v: fail ? (i === 1 ? 'wrong' : i === toks.length - 1 ? 'missing' : 'ok') : (t.id === 4 && i === 2 ? 'near' : 'ok') })) };
+          v: fail ? (i === 1 ? 'wrong' : i === toks.length - 1 ? 'missing' : 'ok') : (t.id === 4 && i === 2 ? 'near' : 'ok') })),
+        ...(lite ? { stars, lite: stars ? { ok: true, recorded: true, stars, points: 5 + stars, bonus: 0, total: 126, level: 1, levelUp: false } : { ok: true, recorded: false, retry: true } } : {}) };
     }
     return { ok: true };
   }
@@ -1403,8 +1409,12 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
     // Someone who is not a teacher yet can ask to become one: the owner approves it in teacher mode.
     const asTeacher = (inTelegram || mock) && teach.role !== 'owner' && teach.role !== 'teacher';
     el.classList.toggle('consent', kind === 'consent');
-    showTabs(kind === 'ready');
-    if (kind === 'ready') {
+    showTabs(kind === 'ready' && !state.lite);
+    if (kind === 'ready' && state.lite) {
+      const again = state.lite.done !== null && state.lite.done !== undefined;
+      set(state.lite.name ? `Salom, ${state.lite.name}!` : 'Salom!', again ? `Bugun ${state.lite.done} ta yulduz olding. Yana urinib, koʻproq yulduz olish mumkin!`
+        : 'Bugungi tez aytish — 30 soniya. Tingla, takrorla va tez ayt! Super Ayiq kutyapti 🐻', 'Boshlash', 'begin');
+    } else if (kind === 'ready') {
       const plan = state.mod ? `«${state.mod.title}» moduli: ${state.cards.length} ta tez aytish.` : `Bugun ${state.cards.length} ta tez aytish.`;
       set(name ? `Salom, ${name}!` : 'Salom!', state.sttReady ? `${plan} Tingla, takrorla va tez ayt!`
         : 'Ovozli tekshiruv hali ulanmagan: mashq ishlaydi, lekin natija chiqmaydi.', 'Boshlash', 'begin');
@@ -1443,6 +1453,10 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
     const hard = [...new Set(state.cards.flatMap((c) => [...c.hard]))].slice(0, 6);
     if (state.hw) {
       el.innerHTML = homeworkSummaryHtml(got);
+      return;
+    }
+    if (state.lite) {
+      el.innerHTML = liteSummaryHtml();
       return;
     }
     if (state.lesson) {
@@ -1518,7 +1532,7 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
     if (first) card.gaveUp = !!gaveUp; else if (stars) card.gaveUp = false;
     card.stars = Math.max(card.stars, stars);
     // A lesson on the teacher's phone belongs to the student (the server keeps it), not to this device's progress.
-    if (!state.lesson) {
+    if (!state.lesson && !state.lite) {
       if (stars) { p.stars[id] = Math.max(Number(p.stars[id]) || 0, stars); p.later = p.later.filter((x) => x !== id); }
       else if (!p.later.includes(id)) p.later.push(id);
       if (first && !state.mod) p.idx = (card.ti + 1) % state.twisters.length; // a module does not move the day's place
@@ -1540,7 +1554,7 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
   function acceptConsent() {
     state.consent = true;
     store.set(CONSENT_KEY, true);
-    newSession(dailyList(state.progress.idx));
+    newSession(state.lite ? [state.lite.ti] : dailyList(state.progress.idx));
     home('ready');
     begin();
     reportMic('opened');
@@ -1576,7 +1590,8 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
     }, AUTO_NEXT_MS);
   }
   function restart() {
-    if (state.mod) newSession(state.mod.list, state.mod); else newSession(dailyList(state.progress.idx));
+    if (state.lite) newSession([state.lite.ti]);
+    else if (state.mod) newSession(state.mod.list, state.mod); else newSession(dailyList(state.progress.idx));
     welcome('ready');
     const card = state.cards[0];
     go(card.el, true);
@@ -1986,7 +2001,8 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
       const fd = new FormData();
       // A teacher's lesson names the student and the lesson date; the server checks the student's consent itself.
       const lesson = state.lesson ? { studentId: state.lesson.studentId, lessonKey: state.lesson.key }
-        : state.hw ? { studentId: state.hw.studentId, lessonKey: state.hw.lessonKey, home: true } : {};
+        : state.hw ? { studentId: state.hw.studentId, lessonKey: state.hw.lessonKey, home: true }
+        : state.lite ? { lite: true, child: state.lite.child } : {};
       fd.append('meta', JSON.stringify({ twisterId: card.t.id, stage: card.stage, attempt: card.attempt, consent: state.consent || state.isAdmin || !!state.lesson || !!state.hw, speechMs: Math.round(speechMs), durationMs: totalMs, platform: tg ? tg.platform : 'browser', ...lesson }));
       fd.append('audio', wav, 'attempt.wav');
       r = await api('check', fd, true);
@@ -2003,6 +2019,10 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
     else if (err.code === 'already_checked') say(card, 'warn', 'Bu tez aytish uyda allaqachon tekshirilgan.');
     else if (err.code === 'homework_closed') say(card, 'warn', 'Uyga vazifa muddati tugadi: keyingi dars boshlandi.');
     else if (err.code === 'not_in_homework') say(card, 'warn', 'Bu tez aytish bu haftagi vazifada yoʻq.');
+    else if (err.code === 'lite_closed') say(card, 'warn', 'Super Ayiq’ning sinov muddati tugagan.');
+    else if (err.code === 'not_today') say(card, 'warn', 'Kun almashdi: Super Ayiq’ga qaytib, qayta oching.');
+    else if (err.code === 'lite_unavailable') say(card, 'warn', 'Super Ayiq bilan bogʻlanib boʻlmadi. Birozdan keyin yana urinib koʻr.');
+    else if (err.code === 'rate_limited') say(card, 'warn', 'Bugun juda koʻp urinish boʻldi. Ertaga davom etamiz!');
     else if (err.code === 'consent_required') { state.consent = false; store.set(CONSENT_KEY, false); paint(card); welcome('consent'); go(state.welcomeEl); }
     else say(card, 'warn', `Tekshirib boʻlmadi (${err.message}). Yana urinib koʻr.`);
     renderDiag();
@@ -2015,6 +2035,7 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
   // judges one reading out of everything it heard and sends its stars, the time of that reading and the target;
   // the same rule is worked out here only for an older server. Said more than once: a hint that once is enough.
   function showCheck(card, r, speechMs) {
+    if (state.lite && r && 'lite' in r) state.lite.result = r.lite || null;
     if (r.status && r.status !== 'Success') { haptic('warning'); return say(card, 'warn', 'Ovozing aniq eshitilmadi. Telefonni yaqinroq ushlab, yana ayt.'); }
     card.result = Array.isArray(r.words) ? r.words : [];
     for (const w of card.result) if (w.v === 'wrong' || w.v === 'missing') card.hard.add(w.d || w.t);
@@ -2446,7 +2467,7 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
     const b = state.welcomeEl && state.welcomeEl.querySelector('[data-r="tmode"]');
     if (!b) return;
     b.textContent = teach.role === 'owner' || teach.role === 'teacher' ? 'Oʻqituvchi rejimi' : 'Oʻqituvchilar uchun';
-    b.classList.toggle('hide', (!inTelegram && !mock) || (kind !== 'ready' && kind !== 'consent'));
+    b.classList.toggle('hide', (!inTelegram && !mock) || lite || (kind !== 'ready' && kind !== 'consent'));
   }
   // «Men oʻqituvchiman» / «Oʻqituvchilar uchun»: the owner or a teacher goes to teacher mode; anyone else confirms first.
   function teachRequest() {
@@ -3055,6 +3076,60 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
     const whole = done.length >= hw.twisters.length;
     return { key: hw.lessonKey, kg: done.length * 0.5 + stars * 0.5 + (whole ? 1 : 0), said: done.length, of: hw.twisters.length, stars, whole };
   }
+  // ---------- Super Intellekt Kids: the day's tongue twister ----------
+  // The page was opened from the bear's Mini App (../sik-lite/) in @SuperIntellektBot. The server says whether the
+  // child's Lite is open and which tongue twister is today's; one card, then back to the bear with the points.
+  async function initLite() {
+    const slow = setTimeout(() => { if (!state.server) welcome('info', 'Yuklanmoqda… Internet sekin boʻlsa, biroz kuting.'); }, 7000);
+    try { if (inTelegram && tg.BackButton) { tg.BackButton.onClick(goLiteHome); tg.BackButton.show(); } } catch (e) {}
+    let s = null;
+    try {
+      s = await api('session', { child: liteChild });
+      state.server = 'ok';
+    } catch (e) {
+      state.server = `xato: ${e.message}`;
+      renderDiag();
+      return welcome('error', e.code === 'invalid_or_expired_init_data' ? 'Sessiya eskirdi: Super Ayiq’ni yopib, qayta oching.' : `Serverga ulanib boʻlmadi (${e.message}). Internetni tekshirib, qayta urinib koʻr.`);
+    } finally { clearTimeout(slow); }
+    state.isAdmin = !!s.isAdmin; state.provider = s.sttProvider || '';
+    state.sttReady = !!(s.sttReady ?? s.speechReady); state.sessionStt = state.sttReady;
+    state.twisters = Array.isArray(s.twisters) ? s.twisters : [];
+    const L = s.lite;
+    if (!L || !L.open) return welcome('info', L && L.reason === 'unavailable' ? 'Super Ayiq bilan bogʻlanib boʻlmadi. Birozdan keyin qayta urinib koʻr.' : 'Super Ayiq hali uxlayapti: tez aytish sinov paketi toʻlangach ochiladi.');
+    const ti = state.twisters.findIndex((t) => t.id === L.twisterId);
+    if (ti < 0) return welcome('info', 'Bugungi tez aytish topilmadi.');
+    state.lite = { child: L.child, name: L.name || '', ti, done: L.done, result: null };
+    $('note').textContent = 'Ovoz yozuvi saqlanmaydi, faqat natija yoziladi.';
+    if (!state.isAdmin && !state.consent) return home('consent');
+    newSession([ti]);
+    home('ready');
+    reportMic('opened');
+    renderDiag();
+  }
+  function liteSummaryHtml() {
+    const r = state.lite.result, card = state.cards[0], stars = card ? card.stars : 0;
+    const lead = r && r.recorded ? `+${(r.points || 0) + (r.bonus || 0)} ball${r.bonus ? ' (ketma-ket kunlar bonusi bilan)' : ''}. Super Ayiq kutyapti!`
+      : r && r.already ? 'Bugungi natija allaqachon yozilgan. Ertaga yangi tez aytish!'
+        : r && r.error === 'no_access' ? 'Super Ayiq’ning sinov muddati tugagan.'
+          : stars ? 'Barakalla! Natija Super Ayiq’ga yuborildi.' : 'Yana bir marta urinib koʻr — Super Ayiq ishonadi!';
+    return `${metaHtml('<span class="brand">Super Ayiq</span>')}
+      <div class="hero">
+        <div style="font-size:72px;line-height:1">🐻</div>
+        <h1>${stars ? 'Barakalla!' : 'Yaxshi urinish!'}</h1>
+        <p class="lead">${esc(lead)}</p>
+        <ul class="sum">${state.cards.map((c) => `<li><span>${esc(c.t.text)}</span><span class="st">${[1, 2, 3].map((i) => starHtml(i <= c.stars)).join('')}</span></li>`).join('')}</ul>
+      </div>
+      <div class="act"><button class="pill primary" type="button" data-act="litehome">🐻 Super Ayiq’ga qaytish</button>${stars < 3 ? '<button class="pill small" type="button" data-act="again">Yana urinish</button>' : ''}</div>
+      <p class="foot"></p>`;
+  }
+  // Back to the bear: the points of a recorded check ride along so the bear can celebrate them.
+  function goLiteHome() {
+    const r = state.lite && state.lite.result, q = new URLSearchParams();
+    if (r && r.recorded) { q.set('dz', '1'); q.set('stars', String(r.stars || 0)); q.set('pts', String((r.points || 0) + (r.bonus || 0))); if (r.levelUp) q.set('up', '1'); }
+    try { stopVoice(); } catch (e) {}
+    location.href = `../sik-lite/${q.toString() ? `?${q}` : ''}`;
+  }
+
   // ---------- start ----------
   async function init() {
     buildWelcome();
@@ -3062,6 +3137,7 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
     renderDiag();
     if (!inTelegram && !mock) return welcome('info', 'Bu trenajyor Telegram ichida ishlaydi. Uni botdagi tugma orqali och.');
     if (family) return initFamily();
+    if (lite) return initLite();
     // On a slow connection say so instead of a silent «Yuklanmoqda…».
     const slow = setTimeout(() => { if (!state.server) welcome('info', 'Yuklanmoqda… Internet sekin boʻlsa, biroz kuting.'); }, 7000);
     try {
@@ -3136,6 +3212,7 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
     if (act === 'consent') return acceptConsent();
     if (act === 'reload') return location.reload();
     if (act === 'again') return restart();
+    if (act === 'litehome') return goLiteHome();
     if (act === 'tomods') return setView('mods');
     if (!card) return;
     if (act === 'play') return manualPlay(card, RATE[card.stage]);
