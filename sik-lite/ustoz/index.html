@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex, nofollow">
+<title>Ustoz profili</title>
+<!-- Super Intellekt Kids: the teacher's profile («Ustoz profili»), a Mini App page of @SuperIntellektBot. API: sik-teacher
+     (Supabase project zamonaviy-kasblar). A teacher sees the so'm earned from his students' months of the course, his
+     students and the history of the earnings; the owner sees every teacher, assigns students and marks payouts.
+     Local preview on made-up data: ?mock (a teacher), ?mock=empty (a teacher without students), ?mock=owner. -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--coral:#FF5A3C;--coral-s:#FFEDE8;--coral-t:#B5371F;--ink:#0E0E10;--ink2:#3A3A3C;--muted:#6E6E73;--faint:#8E8E93;--line:#E5E5EA;--soft:#F5F5F7;--ok:#1E8E4E;--ok-s:#E6F5EC;--warn:#9A5B00;--warn-s:#FFF3DF;--bad:#C0392B;--bad-s:#FDECEA}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;background:#fff;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;font-size:15px;line-height:1.4}
+body{overscroll-behavior-y:none}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.app{max-width:440px;margin:0 auto;padding:12px 16px calc(84px + env(safe-area-inset-bottom))}
+.view{display:none;flex-direction:column;gap:12px}
+.view.on{display:flex}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;min-height:34px}
+.hi{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;min-width:0;max-width:100%}
+.hi span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ava{width:32px;height:32px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex:none}
+.pills{display:flex;align-items:center;gap:6px;flex:none}
+.pill{font-size:12px;background:var(--coral-s);color:var(--coral-t);padding:4px 10px;border-radius:12px;white-space:nowrap;border:0}
+.pill.gray{background:var(--soft);color:var(--ink2)}
+a.pill{display:inline-flex;align-items:center;gap:2px;padding-right:6px;text-decoration:none}
+svg.ic{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
+.card{display:block;background:var(--ink);color:#fff;border-radius:18px;padding:14px 16px;border:0;text-align:left;width:100%}
+.card small{display:block;font-size:12px;color:#A1A1A6}
+.card strong{display:block;font-size:28px;font-weight:600;margin:2px 0;overflow-wrap:anywhere}
+.card small.neg{color:#FFB4A2;margin-top:4px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tile{border:.5px solid var(--line);border-radius:16px;background:#fff;padding:10px 12px;text-align:left}
+.tile b{display:block;font-size:20px;font-weight:600;overflow-wrap:anywhere}
+.tile small{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.tile.m{container-type:inline-size}
+.tile.m b{font-size:17px}
+.tile.m b+small{font-size:11px;color:var(--faint)}
+.box{border:.5px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.box h3{margin:0;font-size:15px}
+.box p{margin:0;font-size:13px;color:var(--muted)}
+.box p b{color:var(--ink);font-weight:600}
+.box.soft{background:var(--soft);border:0}
+.btn{border:0;border-radius:14px;padding:12px 14px;background:var(--ink);color:#fff;font-weight:600;width:100%;text-align:center;text-decoration:none;display:block}
+.btn.coral{background:var(--coral)}
+.btn.light{background:var(--soft);color:var(--ink)}
+.btn.line{background:#fff;color:var(--ink);border:.5px solid #C7C7CC}
+.btn.sm{width:auto;padding:8px 12px;font-size:13px;border-radius:12px;display:inline-block;white-space:nowrap;flex:none}
+.btn:disabled{opacity:.5}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns .btn{flex:1}
+.list{display:flex;flex-direction:column}
+.it{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:.5px solid var(--line);background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left}
+.it:last-child{border-bottom:0}
+.it .t{min-width:0;flex:1}
+.it .t b{display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .t small{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.it .tags{margin-top:4px}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:8px;background:var(--soft);color:var(--ink2);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tag.ok{background:var(--ok-s);color:var(--ok)}
+.tag.warn{background:var(--warn-s);color:var(--warn)}
+.tag.bad{background:var(--bad-s);color:var(--bad)}
+.tag.coral{background:var(--coral-s);color:var(--coral-t)}
+.amt{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;font-size:14px;font-weight:600;white-space:nowrap}
+.amt small{font-size:11px;font-weight:400;color:var(--muted)}
+.amt .tag{font-weight:400}
+.plus{color:var(--ok)}
+.minus{color:var(--bad)}
+.muted{color:var(--muted);font-size:13px;margin:0}
+.h2{font-size:20px;font-weight:700;margin:4px 0 0}
+.empty{text-align:center;color:var(--muted);font-size:13px;padding:18px 8px;margin:0}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:.5px solid var(--line);padding:6px 8px calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:center;z-index:5}
+.tabs div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%;max-width:440px}
+.tabs button{border:0;background:none;font-size:11px;color:var(--faint);display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;position:relative}
+.tabs button.on{color:var(--ink)}
+.tabs button i{position:absolute;top:0;left:calc(50% + 6px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--coral);color:#fff;font-size:10px;line-height:16px;font-style:normal;text-align:center}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chips button{border:.5px solid var(--line);background:#fff;border-radius:14px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+input.in,textarea.in{width:100%;border:.5px solid #C7C7CC;border-radius:12px;padding:10px 12px;font-size:15px;background:#fff;color:var(--ink)}
+textarea.in{min-height:64px;resize:vertical}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1;border:.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 10px;font-size:13px}
+.seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20;display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .2s}
+.ov.on{opacity:1}
+.sheet{background:#fff;width:100%;max-width:440px;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom));transform:translateY(30px);transition:transform .2s;display:flex;flex-direction:column;gap:12px}
+.ov.on .sheet{transform:none}
+.grab{width:36px;height:4px;border-radius:2px;background:#D1D1D6;margin:0 auto 2px;flex:none}
+.sh-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sh-h h2{margin:0;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-b{display:flex;flex-direction:column;gap:12px}
+.x{border:0;background:var(--soft);width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#fff;font-size:13px;padding:9px 14px;border-radius:14px;opacity:0;transition:all .25s;z-index:30;max-width:calc(100% - 32px);text-align:center;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.load{display:flex;align-items:center;justify-content:center;min-height:60vh;color:var(--muted);font-size:14px;flex-direction:column;gap:12px;text-align:center}
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--coral-s);border-top-color:var(--coral);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.mockbar{font-size:11px;color:var(--warn);background:var(--warn-s);border-radius:10px;padding:5px 10px;text-align:center;margin-bottom:12px}
+.mockbar button{border:0;background:none;padding:0;font-size:11px;color:var(--warn);text-decoration:underline}
+.phone{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--soft);border-radius:14px;padding:12px 14px}
+.phone div{min-width:0}
+.phone small{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phone b{display:block;font-size:18px;letter-spacing:.3px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.phone .acts{display:flex;gap:6px;flex:none}
+.kv{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.kv div{display:flex;justify-content:space-between;gap:8px}
+.kv span{color:var(--muted);flex:none}
+.kv b{font-weight:500;min-width:0;overflow-wrap:anywhere;text-align:right}
+.dots{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:2px}
+.dots i{display:flex;flex-direction:column;align-items:center;gap:4px;font-style:normal;font-size:9px;color:var(--faint)}
+.dots i::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--line)}
+.dots i.on::before{background:var(--ok)}
+.dots i.now{color:var(--ink);font-weight:600}
+.dots i.now::before{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--coral)}
+.alert{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--coral-s);border-radius:14px;padding:12px 14px;color:var(--ink);text-decoration:none}
+.alert b{display:block;font-size:14px;font-weight:600}
+.alert small{display:block;font-size:12px;color:var(--coral-t)}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="load" id="loading"><div class="spin"></div><span>Profil ochilmoqda…</span></div>
+  <section class="view" id="v-home"></section>
+  <section class="view" id="v-students"></section>
+  <section class="view" id="v-income"></section>
+  <section class="view" id="v-owner"></section>
+  <section class="view" id="v-kids"></section>
+</div>
+<nav class="tabs" id="tabs" hidden><div id="tabRow"></div></nav>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+  const tg = window.Telegram && window.Telegram.WebApp;
+  const INIT = tg && tg.initData ? tg.initData : '';
+  const Q = new URLSearchParams(location.search);
+  const MOCK = Q.has('mock');
+  const MOCK_AS = Q.get('mock') || '';
+  const API = 'https://uzivivmrixstxjvzkksz.supabase.co/functions/v1/sik-teacher/api/';
+  const BOT = 'SuperIntellektBot';
+  const STAFF_URL = '../?go=staff'; // «Boshqaruv» of the bot's main app: lessons, attendance, staff
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pad = (n) => String(n).padStart(2, '0');
+  const TZ = 5 * 3600000, DAY = 86400000; // Tashkent is UTC+5
+  const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+  const DAYS = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'];
+  const loc = (iso) => new Date(Date.parse(iso) + TZ);
+  const dayKey = (ms) => new Date(ms + TZ).toISOString().slice(0, 10);
+  // «20-noyabr»; a day of another year has the year in front: «2025-yil 20-noyabr». Empty for a broken date.
+  const fmtDate = (iso) => { const d = loc(iso); if (isNaN(d)) return ''; const y = d.getUTCFullYear(); return `${y === new Date(Date.now() + TZ).getUTCFullYear() ? '' : `${y}-yil `}${d.getUTCDate()}-${MONTHS[d.getUTCMonth()]}`; };
+  const fmtWhen = (iso) => { const d = loc(iso); return isNaN(d) ? '' : `${DAYS[d.getUTCDay()]}, ${d.getUTCDate()}-${MONTHS[d.getUTCMonth()]}, ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
+  // Money: whole so'm, thousands split by a non-breaking space, a real minus sign. Only digits come out, so the
+  // result is safe for innerHTML.
+  const NB = '\u00A0';
+  const num = (n) => (Number(n) < 0 ? '−' : '') + String(Math.abs(Math.round(Number(n) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, NB);
+  const som = (n) => `${num(n)}${NB}so‘m`;
+  const signed = (n) => (Number(n) < 0 ? '' : '+') + num(n);
+  const first = (n) => String(n || '').trim().split(/\s+/)[0] || '';
+  const phoneHref = (p) => { const d = String(p || '').replace(/\D/g, ''); return 'tel:+' + (d.length === 9 ? '998' + d : d); };
+  const byId = (list, id) => list.find((x) => String(x.id) === String(id));
+
+  // ---------- icons ----------
+  const P = {
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.7a3.5 3.5 0 0 1 0 6.6M18.5 14.6a6.5 6.5 0 0 1 3 5.4"/>',
+    assign: '<circle cx="14" cy="8" r="4"/><path d="M6.5 21a7.5 7.5 0 0 1 15 0M5 7v6M2 10h6"/>',
+    wallet: '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/>',
+    phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+    chev: '<path d="M9 6l6 6-6 6"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  };
+  const ic = (name, size) => `<svg class="ic" viewBox="0 0 24 24"${size ? ` style="width:${size}px;height:${size}px"` : ''} aria-hidden="true">${P[name] || ''}</svg>`;
+
+  // ---------- Telegram ----------
+  if (tg) {
+    try { tg.ready(); tg.expand(); } catch (e) {}
+    if (INIT) {
+      try { if (tg.isVersionAtLeast('6.1')) { tg.setHeaderColor('#ffffff'); tg.setBackgroundColor('#ffffff'); } } catch (e) {}
+      try { if (tg.isVersionAtLeast('7.7')) tg.disableVerticalSwipes(); } catch (e) {}
+    }
+  }
+  const haptic = (kind) => {
+    try { if (tg && INIT && tg.HapticFeedback) { if (kind === 'success' || kind === 'error') tg.HapticFeedback.notificationOccurred(kind); else tg.HapticFeedback.impactOccurred(kind || 'light'); } } catch (e) {}
+  };
+
+  // ---------- state ----------
+  // data: the answer of `state`; income: the answer of `income` (a teacher); staff: the answer of `teachers` (the owner).
+  const S = { data: null, income: null, incomeErr: null, staff: null, tab: 'home', filter: 'all', kidFilter: 'all', sheets: [], lastRefresh: 0 };
+  const isOwner = () => S.data.me.role === 'owner';
+  const bot = () => (S.data && S.data.bot) || BOT;
+
+  // ---------- API ----------
+  const ERR = {
+    init_data: 'Profilni bot ichidan oching.', origin: 'Profilni bot ichidan oching.', no_access: 'Bu sahifa faqat ustozlar uchun.',
+    forbidden: 'Bu amal uchun ruxsat yo‘q.', child: 'O‘quvchi topilmadi.', teacher: 'Ustoz topilmadi.',
+    nothing: 'To‘lanadigan pul yo‘q.', amount: 'Summani kiriting.', note: 'Tuzatish nima uchun ekanini yozing.',
+    pct: 'Ulush 1 dan 90 gacha bo‘lishi kerak.', timeout: 'Javob kelmadi. Internetni tekshirib, qayta urinib ko‘ring.',
+    balance_changed: 'Balans o‘zgardi — yangi summani tekshirib, qayta belgilang.',
+  };
+  const errText = (e) => ERR[e && e.code] || 'Xatolik yuz berdi. Qayta urinib ko‘ring.';
+  async function api(action, body) {
+    if (MOCK) { await new Promise((r) => setTimeout(r, 200)); return mockApi(action, body || {}); }
+    const ac = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ac ? setTimeout(() => ac.abort(), 20000) : 0;
+    try {
+      const res = await fetch(API + action, { method: 'POST', headers: { 'content-type': 'application/json', 'x-telegram-init-data': INIT }, body: JSON.stringify(body || {}), signal: ac ? ac.signal : undefined });
+      let data = {};
+      try { data = (await res.json()) || {}; } catch (e) {}
+      if (!res.ok || !data.ok) { const err = new Error(data.error || `http ${res.status}`); err.code = data.error || 'http'; err.status = data.status || ''; throw err; }
+      return data;
+    } catch (e) {
+      if (ac && ac.signal.aborted) { const t = new Error('timeout'); t.code = 'timeout'; throw t; }
+      throw e;
+    } finally { clearTimeout(timer); }
+  }
+
+  // ---------- toast and sheets ----------
+  let toastT = 0;
+  function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2800); }
+  function syncBack() {
+    if (!tg || !INIT || !tg.BackButton) return;
+    try { if (S.sheets.length) tg.BackButton.show(); else tg.BackButton.hide(); } catch (e) {}
+  }
+  function sheet(title, html) {
+    const ov = document.createElement('div');
+    ov.className = 'ov';
+    ov.innerHTML = `<div class="sheet" role="dialog" aria-label="${esc(title)}"><div class="grab"></div><div class="sh-h"><h2>${esc(title)}</h2><button class="x" type="button" aria-label="Yopish">${ic('close', 18)}</button></div><div class="sh-b">${html}</div></div>`;
+    document.body.appendChild(ov);
+    requestAnimationFrame(() => ov.classList.add('on'));
+    ov.addEventListener('click', (e) => { if (e.target === ov) closeSheet(); });
+    ov.querySelector('.x').addEventListener('click', closeSheet);
+    S.sheets.push(ov);
+    syncBack();
+    return ov.querySelector('.sh-b');
+  }
+  function closeSheet() {
+    const ov = S.sheets.pop();
+    if (ov) { ov.classList.remove('on'); setTimeout(() => ov.remove(), 200); }
+    syncBack();
+  }
+  if (tg && tg.BackButton) { try { tg.BackButton.onClick(() => { if (S.sheets.length) closeSheet(); }); } catch (e) {} }
+  const setTitle = (body, text) => { body.closest('.sheet').querySelector('h2').textContent = text; };
+  async function busy(btn, fn) {
+    if (btn) btn.disabled = true;
+    try { return await fn(); } catch (e) { haptic('error'); toast(errText(e)); return null; } finally { if (btn) btn.disabled = false; }
+  }
+  // What a sheet shows is loaded after it opens; when that fails, the sheet closes (if it is still the top one).
+  async function loadSheet(body, fn) {
+    const r = await busy(null, fn);
+    if (!r && S.sheets[S.sheets.length - 1] === body.closest('.ov')) closeSheet();
+    return r;
+  }
+  const spinner = '<div class="load" style="min-height:120px"><div class="spin"></div></div>';
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); toast('Nusxalandi'); } catch (e) { toast(text); }
+  }
+
+  // ---------- pieces the screens share ----------
+  const ROLE = { teacher: 'Ustoz', admin: 'Administrator', owner: 'Rahbar' };
+  const STATUS = { student: ['O‘quvchi', 'ok'], trial: ['Sinov', 'coral'], new: ['Yangi', ''] };
+  const KIND = { month: 'O‘qish oyi', paid: 'Ota-ona to‘ladi', reversal: 'Pul qaytarildi', manual: 'Tuzatish' };
+  const statusTag = (status) => { const s = STATUS[status]; return s ? `<span class="tag ${s[1]}">${s[0]}</span>` : ''; };
+  // The child's latest month of the course: how much of its price the family has paid.
+  const paidUp = (s) => !!s.fee && s.fee.covered >= s.fee.amount;
+  function feeTag(fee) {
+    if (!fee) return '<span class="tag">Oy boshlanmagan</span>';
+    if (fee.covered >= fee.amount) return '<span class="tag ok">To‘langan</span>';
+    return fee.covered > 0 ? '<span class="tag warn">Qisman to‘langan</span>' : '<span class="tag bad">To‘lanmagan</span>';
+  }
+  const kidSub = (x) => [x.age ? `${x.age} yosh` : '', x.parent ? `ota-onasi: ${x.parent}` : ''].filter(Boolean).join(' · ');
+  const teacherName = (t) => t.name || (t.username ? `@${t.username}` : `Ustoz №${t.id}`);
+  function topRow() {
+    const me = S.data.me, role = ROLE[me.role] || ROLE.teacher, name = first(me.name) || role;
+    return `<div class="top"><div class="hi"><div class="ava">${esc(Array.from(name)[0].toUpperCase())}</div><span>Salom, ${esc(name)}!</span></div><div class="pills"><span class="pill">${role}</span><a class="pill gray" href="${STAFF_URL}">Boshqaruv${ic('chev', 12)}</a></div></div>`;
+  }
+  const studentRow = (s) => `<button class="it" type="button" data-student="${esc(s.id)}"><div class="t"><b>${esc(s.name)}</b><small>${esc(kidSub(s))}</small><div class="tags">${feeTag(s.fee)}<span class="tag ${s.dz_today ? 'ok' : ''}">DZ ${esc(s.dz7)}/7</span>${s.status === 'student' ? '' : statusTag(s.status)}</div></div>${ic('chev', 18)}</button>`;
+  function bindStudents(root) { root.querySelectorAll('[data-student]').forEach((b) => b.addEventListener('click', () => openStudent(byId(S.data.students, b.dataset.student).id))); }
+  const negNote = (m, text) => (m.balance < 0 ? `<small class="neg">${text}</small>` : '');
+  // Three so'm tiles. A long number gets a smaller font, so it stays on one line: a digit is about 0.64 em wide,
+  // the gap between the thousands 0.27 em.
+  function moneyTiles(m) {
+    const list = [['Shu oy', num(m.month)], ['Kutilmoqda', num(m.pending)], ['To‘langan', num(m.paid)]];
+    const em = Math.max(...list.map((t) => { const gaps = t[1].split(NB).length - 1; return (t[1].length - gaps) * 0.64 + gaps * 0.27; }));
+    return `<div class="tiles">${list.map((t) => `<div class="tile m"><small>${t[0]}</small><b style="font-size:min(17px,${Math.floor(1000 / em) / 10}cqw)">${t[1]}</b><small>so‘m</small></div>`).join('')}</div>`;
+  }
+  const kv = (rows) => `<div class="kv">${rows.map((r) => `<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}</div>`;
+  // The history of the earnings: the months that wait for the parents, every credited row, the payouts.
+  const pendingRow = (p) => `<div class="it"><div class="t"><b>${esc(p.child)}</b><small>${p.covered > 0 ? 'ota-ona qisman to‘lagan' : 'ota-ona hali to‘lamagan'}</small><small>${fmtDate(p.at) ? `${esc(fmtDate(p.at))}dan · ` : ''}${p.covered > 0 ? `${num(p.covered)} / ${som(p.amount)}` : `oy narxi ${som(p.amount)}`}</small></div><span class="amt">${som(p.wait)}</span></div>`;
+  const ledgerRow = (x) => `<div class="it"><div class="t"><b>${esc(x.kind === 'manual' ? 'Rahbar tuzatishi' : x.child)}</b><small>${esc([KIND[x.kind] || x.kind, x.kind === 'manual' ? x.child : '', fmtDate(x.at)].filter(Boolean).join(' · '))}</small>${x.base ? `<small>${som(x.base)}dan ${esc(x.pct)}%</small>` : ''}${x.note ? `<small>${esc(x.note)}</small>` : ''}</div><span class="amt ${x.amount < 0 ? 'minus' : 'plus'}">${signed(x.amount)}<span class="tag ${x.paid ? 'ok' : ''}">${x.paid ? 'to‘langan' : 'balansda'}</span></span></div>`;
+  const payoutRow = (p) => `<div class="it"><div class="t"><b>${esc(fmtDate(p.at))}</b>${p.note ? `<small>${esc(p.note)}</small>` : ''}</div><span class="amt">${som(p.amount)}</span></div>`;
+  function ledger(r, mine) {
+    return `
+      ${r.pending.length ? `<div class="box"><h3>Kutilmoqda</h3><div class="list">${r.pending.map(pendingRow).join('')}</div><p>Ota-ona to‘lagach, bu pul ${mine ? 'balansingizga' : 'ustoz balansiga'} tushadi.</p></div>` : ''}
+      <div class="box"><h3>Hisob-kitob</h3>${r.rows.length ? `<div class="list">${r.rows.map(ledgerRow).join('')}</div>` : `<p class="empty">Hali hisob-kitob yo‘q. ${mine ? 'O‘quvchingizning o‘qish oyi boshlanib, ota-ona to‘lagach, shu yerda ko‘rinadi.' : 'O‘quvchisining o‘qish oyi boshlanib, ota-ona to‘lagach, shu yerda ko‘rinadi.'}</p>`}</div>
+      <div class="box"><h3>To‘lovlar</h3>${r.payouts.length ? `<div class="list">${r.payouts.map(payoutRow).join('')}</div>` : `<p class="empty">Hali to‘lov bo‘lmagan. ${mine ? 'Rahbar balansni to‘lab bergach, shu yerda ko‘rinadi.' : 'Balansni to‘lab bergach, «To‘landi»ni bosing.'}</p>`}</div>`;
+  }
+
+  // ---------- a teacher: Profil, O‘quvchilar, Daromad ----------
+  function renderHome() {
+    const d = S.data, el = $('v-home'), m = d.money, st = d.students;
+    const none = '<p class="empty">Sizga hali o‘quvchi biriktirilmagan. O‘quvchilarni rahbar biriktiradi.</p>';
+    el.innerHTML = `
+      ${topRow()}
+      <button class="card" type="button" id="balCard"><small>Balans — sizga to‘lanadi</small><strong>${som(m.balance)}</strong><small>Shu oy:${NB}${som(m.month)} · kutilmoqda:${NB}${som(m.pending)}</small>${negNote(m, 'Minus keyingi daromadingizdan ushlab qolinadi.')}</button>
+      <div class="tiles">
+        <button class="tile" type="button" data-f="all"><b>${st.length}</b><small>O‘quvchilar</small></button>
+        <button class="tile" type="button" data-f="paid"><b>${st.filter(paidUp).length} / ${st.length}</b><small>To‘lagan</small></button>
+        <button class="tile" type="button" data-f="all"><b>${st.filter((s) => s.dz_today).length} / ${st.length}</b><small>Bugun DZ</small></button>
+      </div>
+      <div class="box"><h3>O‘quvchilarim</h3>${st.length ? `<div class="list">${st.slice(0, 6).map(studentRow).join('')}</div>${st.length > 6 ? '<button class="btn light" type="button" data-f="all">Hammasini ko‘rish</button>' : ''}` : none}</div>
+      ${d.lessons.length ? `<div class="box"><h3>Sinov darslarim</h3><div class="list">${d.lessons.map((l) => `<div class="it"><div class="t"><b>${esc(fmtWhen(l.starts_at))}</b><small>${esc([l.title, `yozilgan: ${l.booked} / ${l.seats}`].filter(Boolean).join(' · '))}</small></div><a class="btn sm light" href="${STAFF_URL}">Ochish</a></div>`).join('')}</div></div>` : ''}
+      <div class="box soft"><h3>Qanday hisoblanadi</h3>
+        <p>Har bir o‘quvchingizning o‘qish oyidan <b>${esc(d.pct)}%</b> sizga hisoblanadi.</p>
+        <p>Pul ota-ona to‘lagandan keyin balansingizga tushadi, ungacha «Kutilmoqda»da turadi.</p>
+        <p>Rahbar balansni sizga to‘lab bergach, «To‘landi» deb belgilaydi.</p></div>`;
+    bindStudents(el);
+    $('balCard').addEventListener('click', () => setTab('income'));
+    el.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { S.filter = b.dataset.f; setTab('students'); }));
+  }
+  function renderStudents() {
+    const st = S.data.students, el = $('v-students');
+    const paid = st.filter(paidUp), unpaid = st.filter((s) => !paidUp(s));
+    const list = S.filter === 'paid' ? paid : S.filter === 'unpaid' ? unpaid : st;
+    el.innerHTML = `
+      <p class="h2">O‘quvchilar</p>
+      <div class="chips" id="stChips">
+        <button type="button" data-f="all" class="${S.filter === 'all' ? 'on' : ''}">Hammasi · ${st.length}</button>
+        <button type="button" data-f="paid" class="${S.filter === 'paid' ? 'on' : ''}">To‘lagan · ${paid.length}</button>
+        <button type="button" data-f="unpaid" class="${S.filter === 'unpaid' ? 'on' : ''}">To‘lamagan · ${unpaid.length}</button>
+      </div>
+      ${list.length ? `<div class="list">${list.map(studentRow).join('')}</div>` : `<p class="empty">${st.length ? 'Bu ro‘yxatda o‘quvchi yo‘q.' : 'Sizga hali o‘quvchi biriktirilmagan. O‘quvchilarni rahbar biriktiradi.'}</p>`}
+      <p class="muted">DZ — uy vazifasi: har kuni bitta tez aytish. «DZ 5/7» — oxirgi 7 kunning 5 tasida bajarilgan; yashil bo‘lsa, bugun ham bajarilgan.</p>`;
+    bindStudents(el);
+    $('stChips').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; S.filter = b.dataset.f; renderStudents(); });
+  }
+  async function loadIncome() {
+    try { S.income = await api('income'); S.incomeErr = null; } catch (e) { S.incomeErr = e; }
+    if (S.tab === 'income') renderIncome();
+  }
+  function renderIncome() {
+    const el = $('v-income'), r = S.income;
+    if (!r) {
+      el.innerHTML = `<p class="h2">Daromad</p>${S.incomeErr ? `<div class="box"><p>${esc(errText(S.incomeErr))}</p><button class="btn light" type="button" id="incRetry">Qayta urinish</button></div>` : spinner}`;
+      if (S.incomeErr) $('incRetry').addEventListener('click', () => setTab('income'));
+      return;
+    }
+    el.innerHTML = `
+      <p class="h2">Daromad</p>
+      <div class="card"><small>Balans — sizga to‘lanadi</small><strong>${som(r.money.balance)}</strong><small>Ulushingiz — har bir o‘qish oyidan ${esc(r.pct)}%</small>${negNote(r.money, 'Minus keyingi daromadingizdan ushlab qolinadi.')}</div>
+      ${moneyTiles(r.money)}
+      ${ledger(r, true)}`;
+  }
+
+  // ---------- the student's sheet ----------
+  async function openStudent(id) {
+    const body = sheet('O‘quvchi', spinner);
+    const r = await loadSheet(body, () => api('student', { id }));
+    if (!r) return;
+    const s = r.student, f = s.fee;
+    const today = /^\d{4}-\d{2}-\d{2}$/.test(r.today) ? r.today : dayKey(Date.now());
+    const done = new Set(r.dz), end = Date.parse(`${today}T00:00:00Z`);
+    const days = Array.from({ length: 14 }, (_, i) => new Date(end - (13 - i) * DAY).toISOString().slice(0, 10));
+    const earlier = r.months.filter((m) => !f || Date.parse(m.at) !== Date.parse(f.at)); // the latest month is shown above as the current one
+    const cover = (m) => (m.covered >= m.amount ? `${som(m.amount)} · to‘liq to‘langan` : m.covered > 0 ? `${som(m.amount)}dan ${som(m.covered)} to‘langan` : `${som(m.amount)} · to‘lanmagan`);
+    setTitle(body, s.name);
+    body.innerHTML = `
+      <div class="tags">${statusTag(s.status)}${s.age ? `<span class="tag">${esc(s.age)} yosh</span>` : ''}</div>
+      <div class="phone"><div><small>${esc(s.parent ? `Ota-onasi: ${s.parent}` : 'Ota-onasi')}</small><b>${esc(s.phone || 'raqam yo‘q')}</b></div>${s.phone ? `<div class="acts"><a class="btn sm coral" href="${esc(phoneHref(s.phone))}" aria-label="Qo‘ng‘iroq qilish">${ic('phone', 16)}</a><button class="btn sm line" type="button" id="phCopy" aria-label="Nusxa olish">${ic('copy', 16)}</button></div>` : ''}</div>
+      <div class="box"><div class="row"><h3>Joriy oy</h3>${feeTag(f)}</div>${f ? kv([['Oy narxi', som(f.amount)], ['Ota-ona to‘ladi', som(f.covered)], ['Sizga hisoblandi', som(f.mine)], ['Hali kutilmoqda', som(f.wait)], ['Oy boshlangan', esc(fmtDate(f.at))]]) : '<p>Bu o‘quvchi uchun o‘qish oyi hali boshlanmagan.</p>'}</div>
+      <div class="box"><h3>Uy vazifasi — oxirgi 14 kun</h3><div class="dots">${days.map((k, i) => `<i class="${done.has(k) ? 'on' : ''}${i === 13 ? ' now' : ''}">${Number(k.slice(8))}</i>`).join('')}</div><p>${days.filter((k) => done.has(k)).length} / 14 kun bajarilgan · bugun ${done.has(today) ? 'bajarilgan' : 'hali bajarilmagan'}</p></div>
+      <div class="box"><h3>Oldingi oylar</h3>${earlier.length ? `<div class="list">${earlier.map((m) => `<div class="it"><div class="t"><b>${esc(fmtDate(m.at))}</b><small>${cover(m)}</small>${m.wait > 0 ? `<small>kutilmoqda: ${som(m.wait)}</small>` : ''}</div><span class="amt">${som(m.mine)}<small>sizga</small></span></div>`).join('')}</div>` : '<p class="empty">Oldingi oylar yo‘q.</p>'}</div>
+      ${fmtDate(s.since) ? `<p class="muted">Sizda ${esc(fmtDate(s.since))}dan beri</p>` : ''}`;
+    const cp = body.querySelector('#phCopy');
+    if (cp) cp.addEventListener('click', () => copy(String(s.phone)));
+  }
+
+  // ---------- the owner: Ustozlar ----------
+  function renderOwner() {
+    const d = S.staff, el = $('v-owner');
+    const row = (t) => `<button class="it" type="button" data-teacher="${esc(t.id)}"><div class="t"><b>${esc(teacherName(t))}</b><small>${esc(t.students)} o‘quvchi · balans ${som(t.money.balance)}</small>${t.active ? '' : '<div class="tags"><span class="tag">faol emas</span></div>'}</div>${ic('chev', 18)}</button>`;
+    el.innerHTML = `
+      ${topRow()}
+      <div class="box"><div class="row"><h3>Ustoz ulushi: ${esc(d.pct)}%</h3><button class="btn sm light" type="button" id="pctBtn">O‘zgartirish</button></div><p>Har bir o‘qish oyidan ustozga hisoblanadi. Yangi ulush faqat o‘zgartirilgandan keyin boshlangan oylarga amal qiladi.</p></div>
+      ${d.requests > 0 ? `<a class="alert" href="${STAFF_URL}"><span><b>${esc(d.requests)} kishi tasdiqlashingizni kutmoqda</b><small>«Boshqaruv → Xodimlar» bo‘limida tasdiqlang</small></span>${ic('chev', 18)}</a>` : ''}
+      <div class="box"><h3>Ustozlar</h3>${d.teachers.length ? `<div class="list">${d.teachers.map(row).join('')}</div>` : `
+        <p>Hali ustoz yo‘q. Qo‘shish uchun:</p>
+        <p>1. Ustoz @${esc(bot())} botiga <b>/ustoz</b> deb yozadi.</p>
+        <p>2. Siz uni «Boshqaruv → Xodimlar» bo‘limida tasdiqlaysiz.</p>
+        <p>3. Keyin shu yerda, «Biriktirish» bo‘limida unga o‘quvchilarni biriktirasiz.</p>
+        <a class="btn light" href="${STAFF_URL}">Boshqaruvni ochish</a>`}</div>
+      <button class="btn light" type="button" id="demoBtn">Namuna: ustoz ko‘rinishi</button>`;
+    $('pctBtn').addEventListener('click', openPct);
+    $('demoBtn').addEventListener('click', () => { location.search = '?mock'; });
+    el.querySelectorAll('[data-teacher]').forEach((b) => b.addEventListener('click', () => openTeacher(byId(d.teachers, b.dataset.teacher).id)));
+  }
+  function openPct() {
+    const body = sheet('Ustoz ulushi', `
+      <label class="f">Ulush, % (1 dan 90 gacha)<input class="in" id="pIn" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(S.staff.pct)}"></label>
+      <p class="muted">Yangi ulush faqat shu o‘zgarishdan keyin boshlangan o‘qish oylariga amal qiladi. Oldin boshlangan oylar eski ulush bilan qoladi.</p>
+      <button class="btn coral" type="button" id="pSave">Saqlash</button>`);
+    body.querySelector('#pSave').addEventListener('click', async (e) => {
+      const v = body.querySelector('#pIn').value.trim(), pct = Number(v);
+      if (!/^\d{1,2}$/.test(v) || pct < 1 || pct > 90) { toast(ERR.pct); haptic('error'); return; }
+      const r = await busy(e.currentTarget, () => api('pct', { pct }));
+      if (!r) return;
+      S.staff.pct = r.pct;
+      haptic('success'); closeSheet(); toast(`Ustoz ulushi: ${r.pct}%`);
+      renderAll();
+    });
+  }
+
+  // ---------- the owner: the teacher's sheet ----------
+  async function openTeacher(id) {
+    const body = sheet('Ustoz', spinner);
+    const r = await loadSheet(body, () => api('teacher', { id }));
+    if (r) drawTeacher(body, r);
+  }
+  function drawTeacher(body, r) {
+    const t = r.teacher, m = t.money;
+    setTitle(body, teacherName(t));
+    body.innerHTML = `
+      <div class="tags"><span class="tag">${ROLE[t.role] || ROLE.teacher}</span>${t.username ? `<span class="tag">@${esc(t.username)}</span>` : ''}${t.active ? '' : '<span class="tag">faol emas</span>'}</div>
+      <div class="card"><small>Balans — ustozga to‘lanadi</small><strong>${som(m.balance)}</strong>${negNote(m, 'Minus ustozning keyingi daromadidan ushlab qolinadi.')}</div>
+      ${moneyTiles(m)}
+      <div class="btns"><button class="btn coral" type="button" id="payBtn"${m.balance > 0 ? '' : ' disabled'}>To‘landi</button><button class="btn light" type="button" id="fixBtn">Tuzatish</button></div>
+      <div class="box"><h3>O‘quvchilari · ${r.students.length}</h3>${r.students.length ? `<div class="list">${r.students.map((s) => `<div class="it"><div class="t"><b>${esc(s.name)}</b><small>${esc(kidSub(s))}</small><div class="tags">${feeTag(s.fee)}${s.status === 'student' ? '' : statusTag(s.status)}</div></div><button class="btn sm line" type="button" data-drop="${esc(s.id)}">Olib tashlash</button></div>`).join('')}</div>` : '<p class="empty">Bu ustozga hali o‘quvchi biriktirilmagan. «Biriktirish» bo‘limida biriktiring.</p>'}</div>
+      ${ledger(r, false)}`;
+    body.querySelector('#payBtn').addEventListener('click', () => openPayout(t, body));
+    body.querySelector('#fixBtn').addEventListener('click', () => openManual(t, body));
+    body.querySelectorAll('[data-drop]').forEach((b) => b.addEventListener('click', () => openDrop(t, byId(r.students, b.dataset.drop), body)));
+  }
+  // After a payout, a correction or a removed student: the open sheet and the lists under it are loaded again.
+  async function reloadTeacher(body, id) {
+    refresh();
+    const r = await busy(null, () => api('teacher', { id }));
+    if (r && body.isConnected) drawTeacher(body, r);
+  }
+  function openPayout(t, card) {
+    const body = sheet('To‘landi', `
+      <div class="box soft">${kv([['Ustoz', esc(teacherName(t))], ['Summa', som(t.money.balance)]])}</div>
+      <p class="muted">Shu summani ustozga to‘lab bergan bo‘lsangiz, tasdiqlang: balansidagi hamma yozuv «to‘langan» deb belgilanadi.</p>
+      <label class="f">Izoh (ixtiyoriy)<input class="in" id="poNote" maxlength="120" autocomplete="off" placeholder="Masalan: naqd berildi"></label>
+      <div class="btns"><button class="btn light" type="button" id="poNo">Bekor qilish</button><button class="btn coral" type="button" id="poYes">Ha, to‘landi</button></div>`);
+    body.querySelector('#poNo').addEventListener('click', closeSheet);
+    body.querySelector('#poYes').addEventListener('click', async (e) => {
+      // the sum on this screen goes along: a balance that changed meanwhile is not closed
+      const r = await busy(e.currentTarget, () => api('payout', { teacher: t.id, note: body.querySelector('#poNote').value.trim(), expect: t.money.balance }));
+      if (!r) { closeSheet(); reloadTeacher(card, t.id); return; }
+      haptic('success'); closeSheet(); toast(`To‘langan deb belgilandi: ${som(r.amount)}`);
+      reloadTeacher(card, t.id);
+    });
+  }
+  function openManual(t, card) {
+    let sign = 1;
+    const body = sheet('Tuzatish', `
+      <p class="muted">${esc(teacherName(t))} · balans ${som(t.money.balance)}</p>
+      <div class="seg" id="mSign"><button type="button" data-s="1" class="on">+ Qo‘shish</button><button type="button" data-s="-1">− Ayirish</button></div>
+      <label class="f">Summa, so‘m<input class="in" id="mSum" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="50 000"></label>
+      <label class="f">Izoh — tuzatish nima uchun (ustozga ham ko‘rinadi)<textarea class="in" id="mNote" maxlength="200" placeholder="Masalan: ochiq dars uchun mukofot"></textarea></label>
+      <p class="muted" id="mHint"></p>
+      <button class="btn coral" type="button" id="mSave">Saqlash</button>`);
+    const inp = body.querySelector('#mSum'), hint = body.querySelector('#mHint');
+    const amount = () => sign * (Number(inp.value.replace(/\D/g, '')) || 0);
+    const paint = () => { hint.textContent = amount() ? `${signed(amount())}${NB}so‘m · balans ${som(t.money.balance + amount())} bo‘ladi` : 'Summa ustoz balansiga qo‘shiladi yoki undan ayiriladi.'; };
+    inp.addEventListener('input', paint);
+    body.querySelector('#mSign').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-s]'); if (!b) return;
+      sign = Number(b.dataset.s);
+      body.querySelectorAll('[data-s]').forEach((x) => x.classList.toggle('on', x === b));
+      haptic('light'); paint();
+    });
+    body.querySelector('#mSave').addEventListener('click', async (e) => {
+      const note = body.querySelector('#mNote').value.trim();
+      if (!amount()) { toast(ERR.amount); haptic('error'); return; }
+      if (!note) { toast(ERR.note); haptic('error'); return; }
+      const r = await busy(e.currentTarget, () => api('manual', { teacher: t.id, amount: amount(), note }));
+      if (!r) return;
+      haptic('success'); closeSheet(); toast(`Tuzatish yozildi · balans ${som(r.money.balance)}`);
+      reloadTeacher(card, t.id);
+    });
+    paint();
+  }
+  function openDrop(t, s, card) {
+    const body = sheet('Olib tashlash', `
+      <div class="box soft">${kv([['O‘quvchi', esc(s.name)], ['Ustoz', esc(teacherName(t))]])}</div>
+      <p class="muted">O‘quvchi bu ustozdan olib tashlanadi. Keyin uni «Biriktirish» bo‘limida boshqa ustozga biriktirishingiz mumkin.</p>
+      <div class="btns"><button class="btn light" type="button" id="dNo">Bekor qilish</button><button class="btn coral" type="button" id="dYes">Olib tashlash</button></div>`);
+    body.querySelector('#dNo').addEventListener('click', closeSheet);
+    body.querySelector('#dYes').addEventListener('click', async (e) => {
+      const r = await busy(e.currentTarget, () => api('assign', { child: s.id, teacher: null }));
+      if (!r) return;
+      haptic('success'); closeSheet(); toast('O‘quvchi ustozdan olib tashlandi');
+      reloadTeacher(card, t.id);
+    });
+  }
+
+  // ---------- the owner: Biriktirish ----------
+  function renderKids() {
+    const d = S.staff, el = $('v-kids');
+    const free = d.children.filter((c) => c.teacher_id == null);
+    const chips = [['all', `Hammasi · ${d.children.length}`], ['none', `Biriktirilmagan · ${free.length}`]]
+      .concat(d.teachers.map((t) => [`t${t.id}`, `${first(teacherName(t))} · ${d.children.filter((c) => String(c.teacher_id) === String(t.id)).length}`]));
+    if (!chips.some((c) => c[0] === S.kidFilter)) S.kidFilter = 'all';
+    const list = S.kidFilter === 'all' ? d.children : S.kidFilter === 'none' ? free : d.children.filter((c) => `t${c.teacher_id}` === S.kidFilter);
+    const row = (c) => {
+      const t = c.teacher_id == null ? null : byId(d.teachers, c.teacher_id);
+      return `<button class="it" type="button" data-child="${esc(c.id)}"><div class="t"><b>${esc(c.name)}</b><small>${esc(kidSub(c))}</small><div class="tags">${statusTag(c.status)}${c.teacher_id == null ? '<span class="tag warn">biriktirilmagan</span>' : `<span class="tag">Ustoz: ${esc(t ? teacherName(t) : `№${c.teacher_id}`)}</span>`}${t && !t.active ? '<span class="tag warn">ustozi faol emas</span>' : ''}</div></div>${ic('chev', 18)}</button>`;
+    };
+    el.innerHTML = `
+      <p class="h2">Biriktirish</p>
+      ${d.teachers.length ? '' : `<div class="box soft"><p>Hali ustoz yo‘q — biriktirish uchun avval ustoz qo‘shing: u @${esc(bot())} botiga <b>/ustoz</b> deb yozadi, siz «Boshqaruv → Xodimlar» bo‘limida tasdiqlaysiz.</p></div>`}
+      <div class="chips" id="kidChips">${chips.map((c) => `<button type="button" data-f="${esc(c[0])}" class="${S.kidFilter === c[0] ? 'on' : ''}">${esc(c[1])}</button>`).join('')}</div>
+      ${list.length ? `<div class="list">${list.map(row).join('')}</div>` : `<p class="empty">${d.children.length ? 'Bu ro‘yxatda o‘quvchi yo‘q.' : 'Hali o‘quvchi yo‘q. Farzandlar botda ro‘yxatdan o‘tgach, shu yerda ko‘rinadi.'}</p>`}
+      <p class="muted">O‘quvchini bosing va ustozini tanlang. Ustoz ulushi o‘ziga biriktirilgan o‘quvchilarning o‘qish oyidan hisoblanadi.</p>`;
+    $('kidChips').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; S.kidFilter = b.dataset.f; renderKids(); });
+    el.querySelectorAll('[data-child]').forEach((b) => b.addEventListener('click', () => openAssign(byId(d.children, b.dataset.child))));
+  }
+  function openAssign(c) {
+    const cur = c.teacher_id == null ? '' : String(c.teacher_id);
+    // the active teachers to choose from, and the child's present teacher even when he is not active any more
+    const list = S.staff.teachers.filter((t) => t.active || String(t.id) === cur);
+    const anyActive = list.some((t) => t.active);
+    const opt = (id, title, sub) => `<button class="it" type="button" data-pick="${esc(id)}"><div class="t"><b>${esc(title)}</b><small>${esc(sub)}</small></div>${id === cur ? ic('check', 18) : ''}</button>`;
+    const intro = [kidSub(c), anyActive ? 'Ustozini tanlang:' : ''].filter(Boolean).join('. ');
+    const body = sheet(c.name, `
+      ${intro ? `<p class="muted">${esc(intro)}</p>` : ''}
+      ${anyActive ? '' : `<div class="box soft"><p>Hali faol ustoz yo‘q. Ustoz @${esc(bot())} botiga <b>/ustoz</b> deb yozadi, siz uni «Boshqaruv → Xodimlar» bo‘limida tasdiqlaysiz.</p></div>`}
+      <div class="list">${list.map((t) => opt(String(t.id), teacherName(t), `${t.students} o‘quvchi${t.active ? '' : ' · faol emas'}`)).join('')}${opt('', 'Hech kim', 'o‘quvchi ustozga biriktirilmaydi')}</div>`);
+    let sending = false;
+    body.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', async () => {
+      if (sending) return;
+      if (b.dataset.pick === cur) { closeSheet(); return; }
+      const t = byId(list, b.dataset.pick) || null;
+      sending = true;
+      const r = await busy(b, () => api('assign', { child: c.id, teacher: t ? t.id : null }));
+      sending = false;
+      if (!r) return;
+      c.teacher_id = r.teacher_id;
+      haptic('success'); closeSheet(); toast(t ? `Biriktirildi: ${teacherName(t)}` : 'O‘quvchi ustozdan olib tashlandi');
+      renderAll();
+      refresh();
+    }));
+  }
+
+  // ---------- tabs ----------
+  const tabList = () => (isOwner() ? [['owner', 'users', 'Ustozlar'], ['kids', 'assign', 'Biriktirish']] : [['home', 'user', 'Profil'], ['students', 'users', 'O‘quvchilar'], ['income', 'wallet', 'Daromad']]);
+  function renderTabs() {
+    const free = isOwner() ? S.staff.children.filter((c) => c.teacher_id == null).length : 0;
+    $('tabRow').innerHTML = tabList().map((t) => `<button type="button" data-tab="${t[0]}" class="${S.tab === t[0] ? 'on' : ''}">${ic(t[1])}${t[2]}${t[0] === 'kids' && free ? `<i>${free}</i>` : ''}</button>`).join('');
+    $('tabs').hidden = false;
+  }
+  $('tabRow').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
+  function setTab(tab, silent) {
+    S.tab = tab;
+    if (tab === 'income') { S.incomeErr = null; loadIncome(); }
+    document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === 'v-' + tab));
+    renderAll();
+    window.scrollTo(0, 0);
+    if (!silent) haptic('light');
+  }
+  function renderAll() {
+    renderTabs();
+    ({ home: renderHome, students: renderStudents, income: renderIncome, owner: renderOwner, kids: renderKids })[S.tab]();
+  }
+  // A quiet reload of what the screens show: after the owner's action and when the page is opened again.
+  async function refresh() {
+    try {
+      if (isOwner()) S.staff = await api('teachers');
+      else S.data = await api('state');
+    } catch (e) { return; }
+    S.lastRefresh = Date.now();
+    if (S.tab === 'income') loadIncome();
+    renderAll();
+  }
+
+  // ---------- start ----------
+  function stop(title, text, retry) {
+    $('loading').innerHTML = `<span style="font-size:40px">🐻</span><b>${esc(title)}</b><span>${esc(text)}</span>${retry ? '<button class="btn sm" type="button" id="retryBtn">Qayta urinish</button>' : ''}`;
+    if (retry) $('retryBtn').addEventListener('click', () => location.reload());
+  }
+  async function boot() {
+    const fromBot = ['Profilni bot ichidan oching', `@${BOT} → «Boshqaruv» → «Ustoz profili»`];
+    if (!INIT && !MOCK) { stop(...fromBot); return; }
+    try {
+      S.data = await api('state');
+      if (isOwner()) S.staff = await api('teachers');
+    } catch (e) {
+      if (e.code === 'no_access' && e.status === 'pending') stop('So‘rovingiz rahbarga yuborilgan', 'Rahbar tasdiqlagach, ustoz profili shu yerda ochiladi.');
+      else if (e.code === 'no_access') stop('Bu sahifa faqat ustozlar uchun', `@${BOT} botiga /ustoz deb yozing — rahbar tasdiqlaydi.`);
+      else if (e.code === 'init_data' || e.code === 'origin') stop(...fromBot);
+      else stop('Ulanib bo‘lmadi', errText(e), true);
+      return;
+    }
+    S.lastRefresh = Date.now();
+    $('loading').remove();
+    if (MOCK) {
+      $('app').insertAdjacentHTML('afterbegin', `<div class="mockbar">Namuna: bu ma’lumotlar o‘ylab topilgan${INIT ? ' · <button type="button" id="mockExit">Haqiqiy profilga qaytish</button>' : ''}</div>`);
+      if (INIT) $('mockExit').addEventListener('click', () => { location.search = ''; });
+    }
+    const tabs = tabList().map((t) => t[0]);
+    setTab(tabs.includes(Q.get('tab')) ? Q.get('tab') : tabs[0], true);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !S.sheets.length && Date.now() - S.lastRefresh > 45000) refresh(); });
+  }
+
+  // ---------- made-up data for the local preview ----------
+  let M = null;
+  function mockInit() {
+    const now = Date.now(), iso = (ms) => new Date(ms).toISOString(), t0 = new Date(now + TZ);
+    const month0 = Date.UTC(t0.getUTCFullYear(), t0.getUTCMonth(), 1) - TZ; // the current month began, Tashkent time
+    const inMonth = (days) => iso(Math.max(now - days * DAY, month0)); // some days ago, but never before this month
+    const before = (days) => iso(month0 - days * DAY); // a day of the earlier months
+    const fee = (covered, at) => ({ amount: 480000, covered, mine: covered / 5, wait: (480000 - covered) / 5, at });
+    const row = (id, kind, child, base, amount, at, paid, note) => ({ id, kind, child, base, pct: base ? 20 : 0, amount, note: note || '', at, paid });
+    const owner = MOCK_AS === 'owner', mine = MOCK_AS === 'empty' ? 0 : owner ? 3 : 5; // how many children the first teacher has
+    // dz: the last 14 days, the oldest first; months: the newest first
+    const kids = [
+      { id: 'c1', name: 'Ali Karimov', age: 9, status: 'student', parent: 'Nargiza', dz: '10111011101111', months: [fee(480000, inMonth(8)), fee(480000, before(10))] },
+      { id: 'c2', name: 'Madina Rahimova', age: 8, status: 'student', parent: 'Dilshod', dz: '01101011011010', months: [fee(240000, inMonth(5)), fee(480000, before(7))] },
+      { id: 'c3', name: 'Jasur Toshmatov', age: 10, status: 'student', parent: 'Gulnora', dz: '01000100010100', months: [fee(0, inMonth(3))] },
+      { id: 'c4', name: 'Sevara Aliyeva', age: 7, status: 'student', parent: 'Kamola', dz: '11101101101011', months: [] },
+      { id: 'c5', name: 'Bekzod Umarov', age: 9, status: 'trial', parent: 'Malika', dz: '00000000000010', months: [] },
+      { id: 'c6', name: 'Laylo Ergasheva', age: 8, status: 'new', parent: 'Shahnoza', dz: '00000000000000', months: [] },
+    ].map((k, i) => ({ ...k, phone: `+998 90 000 00 0${i + 1}`, since: before(45 - i * 8), teacher_id: i < mine ? 1 : owner && i === 3 ? 2 : null }));
+    const teachers = [
+      { id: 1, name: 'Zarina Yusupova', username: 'namuna_ustoz', role: 'teacher', active: true,
+        rows: mine ? [
+          row('r7', 'paid', 'Madina Rahimova', 240000, 48000, inMonth(0), false),
+          row('r6', 'manual', '', 0, 48000, inMonth(6), false, 'Qo‘shimcha ochiq dars uchun'),
+          row('r5', 'month', 'Ali Karimov', 480000, 96000, inMonth(8), false),
+          row('r4', 'reversal', 'Otabek Nazarov', 480000, -96000, before(4), true),
+          row('r3', 'month', 'Madina Rahimova', 480000, 96000, before(7), true),
+          row('r2', 'month', 'Ali Karimov', 480000, 96000, before(10), true),
+          row('r1', 'month', 'Otabek Nazarov', 480000, 96000, before(12), true),
+        ] : [],
+        payouts: mine ? [{ id: 'p1', amount: 192000, at: before(2), note: 'Naqd berildi' }] : [] },
+      { id: 2, name: 'Sardor Tursunov', username: '', role: 'teacher', active: true, rows: [], payouts: [] },
+    ];
+    const lessons = mine ? [{ id: 'l1', starts_at: iso(Date.UTC(t0.getUTCFullYear(), t0.getUTCMonth(), t0.getUTCDate() + 2, 10) - TZ), title: 'Sinov darsi', seats: 8, booked: 5 }] : [];
+    return { me: owner ? { id: 9, name: 'Akmal Rahimov', role: 'owner' } : { id: 1, name: 'Zarina Yusupova', role: 'teacher' }, pct: 20, kids, teachers, lessons, requests: 1, seq: 100 };
+  }
+  function mockApi(action, b) {
+    if (!M) M = mockInit();
+    const ok = (x) => JSON.parse(JSON.stringify(Object.assign({ ok: true }, x)));
+    const fail = (code) => { const e = new Error(code); e.code = code; throw e; };
+    const now = Date.now(), nowIso = new Date(now).toISOString(), owner = M.me.role === 'owner';
+    const ownerOnly = () => { if (!owner) fail('forbidden'); };
+    const find = (id) => M.teachers.find((t) => t.id === id) || fail('teacher');
+    const kidsOf = (t) => M.kids.filter((k) => k.teacher_id === t.id);
+    const student = (k) => ({ id: k.id, name: k.name, age: k.age, status: k.status, since: k.since, parent: k.parent, phone: k.phone, fee: k.months[0] || null, dz7: k.dz.slice(7).split('1').length - 1, dz_today: k.dz[13] === '1' });
+    const pending = (t) => kidsOf(t).filter((k) => k.months[0] && k.months[0].wait > 0).map((k) => ({ child: k.name, amount: k.months[0].amount, covered: k.months[0].covered, wait: k.months[0].wait, at: k.months[0].at }));
+    const total = (list, key) => list.reduce((a, x) => a + x[key], 0);
+    const money = (t) => ({
+      balance: total(t.rows.filter((r) => !r.paid), 'amount'),
+      month: total(t.rows.filter((r) => dayKey(Date.parse(r.at)).slice(0, 7) === dayKey(now).slice(0, 7)), 'amount'),
+      pending: total(pending(t), 'wait'),
+      paid: total(t.payouts, 'amount'),
+    });
+    const teacher = (t) => ({ id: t.id, name: t.name, username: t.username, role: t.role, active: t.active, students: kidsOf(t).length, money: money(t) });
+    switch (action) {
+      case 'state': {
+        const t = owner ? null : find(M.me.id);
+        return ok({ me: M.me, pct: M.pct, money: t ? money(t) : { balance: 0, month: 0, pending: 0, paid: 0 }, students: t ? kidsOf(t).map(student) : [], lessons: t ? M.lessons : [], bot: BOT, now: nowIso });
+      }
+      case 'income': {
+        if (owner) fail('forbidden');
+        const t = find(M.me.id);
+        return ok({ money: money(t), pct: M.pct, rows: t.rows, pending: pending(t), payouts: t.payouts });
+      }
+      case 'student': {
+        const k = M.kids.find((x) => x.id === b.id);
+        if (!k || (!owner && k.teacher_id !== M.me.id)) fail('child');
+        return ok({ student: student(k), months: k.months, dz: k.dz.split('').map((c, i) => (c === '1' ? dayKey(now - (13 - i) * DAY) : '')).filter(Boolean), today: dayKey(now) });
+      }
+      case 'teachers':
+        ownerOnly();
+        return ok({ pct: M.pct, teachers: M.teachers.map(teacher), children: M.kids.map((k) => ({ id: k.id, name: k.name, age: k.age, status: k.status, parent: k.parent, teacher_id: k.teacher_id })), requests: M.requests });
+      case 'teacher': {
+        ownerOnly();
+        const t = find(b.id);
+        return ok({ teacher: teacher(t), students: kidsOf(t).map(student), rows: t.rows, pending: pending(t), payouts: t.payouts });
+      }
+      case 'assign': {
+        ownerOnly();
+        const k = M.kids.find((x) => x.id === b.child) || fail('child');
+        k.teacher_id = b.teacher == null ? null : find(b.teacher).id;
+        k.since = nowIso;
+        return ok({ child: k.id, teacher_id: k.teacher_id });
+      }
+      case 'payout': {
+        ownerOnly();
+        const t = find(b.teacher), due = t.rows.filter((r) => !r.paid), amount = total(due, 'amount');
+        if (amount <= 0) fail('nothing');
+        due.forEach((r) => { r.paid = true; });
+        t.payouts.unshift({ id: `p${++M.seq}`, amount, at: nowIso, note: b.note || '' });
+        return ok({ amount, rows: due.length });
+      }
+      case 'manual': {
+        ownerOnly();
+        const t = find(b.teacher);
+        if (!Number.isInteger(b.amount) || !b.amount) fail('amount');
+        if (!String(b.note || '').trim()) fail('note');
+        t.rows.unshift({ id: `r${++M.seq}`, kind: 'manual', child: '', base: 0, pct: 0, amount: b.amount, note: b.note, at: nowIso, paid: false });
+        return ok({ money: money(t) });
+      }
+      case 'pct':
+        ownerOnly();
+        if (!Number.isInteger(b.pct) || b.pct < 1 || b.pct > 90) fail('pct');
+        M.pct = b.pct;
+        return ok({ pct: M.pct });
+      default: return fail('action');
+    }
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
