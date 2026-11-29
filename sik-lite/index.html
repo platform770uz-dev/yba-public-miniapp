@@ -1050,9 +1050,13 @@ a{color:var(--coral-t)}
     if (!role) { v.innerHTML = '<p class="empty">Bu bo‘lim faqat xodimlar uchun.</p>'; return; }
     const tabs = STAFF_TABS[role] || ['lessons'];
     if (!tabs.includes(S.staffTab)) S.staffTab = tabs[0];
+    // The teacher's profile is a page of its own (sik-lite/ustoz/, API sik-teacher): the teacher's students and the so'm
+    // he has earned; for the owner — every teacher, who teaches whom, payouts.
     v.innerHTML = `<div class="row"><h1 class="h2">Boshqaruv</h1><span class="tag coral">${role === 'owner' ? 'Egasi' : role === 'admin' ? 'Administrator' : 'Ustoz'}</span></div>
+      <button class="btn light" type="button" id="teacherBtn">${role === 'owner' ? '👩‍🏫 Ustozlar: o‘quvchilar, ulush va to‘lovlar' : '👤 Ustoz profili: o‘quvchilarim va daromadim'}</button>
       <div class="chips">${tabs.map((t) => `<button type="button" data-st="${t}" class="${t === S.staffTab ? 'on' : ''}">${STAFF_LABEL[t]}</button>`).join('')}</div>
       <div id="staffBody" style="display:flex;flex-direction:column;gap:12px"></div>`;
+    $('teacherBtn').addEventListener('click', () => { haptic('light'); location.href = MOCK ? `ustoz/?mock${role === 'owner' ? '=owner' : ''}` : 'ustoz/'; });
     v.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', () => { S.staffTab = b.dataset.st; haptic('light'); renderStaff(); }));
     ({ lessons: staffLessons, payments: staffPayments, families: staffFamilies, coins: staffCoins, rating: staffRating, settings: staffSettings, people: staffPeople })[S.staffTab]($('staffBody'));
   }
