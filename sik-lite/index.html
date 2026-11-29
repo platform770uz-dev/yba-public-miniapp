@@ -1472,6 +1472,9 @@ a{color:var(--coral-t)}
   }
 
   // ---------- start ----------
+  // Telegram writes its own launch data into the URL fragment (#tgWebAppData=…, or #wallet?tgWebAppData=… after a
+  // fragment of ours), so only the part before the first ? or & is the screen name.
+  const hashGo = () => location.hash.replace('#', '').split(/[?&]/)[0];
   async function boot() {
     if (!INIT && !MOCK) {
       $('loading').innerHTML = '<span style="font-size:40px">🐻</span><b>Super Ayiq’ni bot ichidan oching</b><span>@SuperIntellektBot → «Super Ayiq» tugmasi</span>';
@@ -1488,11 +1491,17 @@ a{color:var(--coral-t)}
     S.child = d.children.find((c) => c.id === saved) || d.children.find((c) => c.open) || d.children[0] || null;
     $('loading').remove();
     if (MOCK) $('app').insertAdjacentHTML('afterbegin', `<div class="mockbar">Namuna ma’lumotlar (Telegram’dan tashqarida)${MOCK_AS ? ` · ${esc(MOCK_AS)}` : ''}</div>`);
-    const hash = location.hash.replace('#', '');
-    S.tab = ['wallet', 'profile', 'staff'].includes(hash) ? hash : d.role && !d.children.length ? 'staff' : 'home';
+    // The screen a bot button asked for: ?go=wallet. The fragment (#wallet, the buttons sent before) is only a fallback.
+    const go = Q.get('go') || hashGo();
+    // ?go= is used once: a reload then stays on the tab the parent is on (setTab keeps it in the fragment).
+    if (Q.has('go')) {
+      const rest = new URLSearchParams(location.search); rest.delete('go');
+      try { history.replaceState(null, '', location.pathname + (rest.toString() ? `?${rest}` : '') + location.hash); } catch (e) {}
+    }
+    S.tab = ['wallet', 'profile', 'staff'].includes(go) ? go : d.role && !d.children.length ? 'staff' : 'home';
     renderAll(); setTab(S.tab);
     // «📅 Kunni tanlash» in a bot message opens the lesson days at once.
-    if (hash === 'book' && S.child && d.me.phone && (S.child.status === 'new' || needsDay(S.child))) openSlots(null);
+    if (go === 'book' && S.child && d.me.phone && (S.child.status === 'new' || needsDay(S.child))) openSlots(null);
     // Back from the trainer: ?dz=1&stars=N&pts=M celebrates the new points once.
     const backStars = Number(Q.get('stars')), backPts = Number(Q.get('pts')), backLevel = Q.get('up') === '1';
     if (Q.has('dz')) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }
@@ -1504,7 +1513,7 @@ a{color:var(--coral-t)}
       }
       wakeOrSleep(false);
     });
-    window.addEventListener('hashchange', () => { const h = location.hash.replace('#', ''); if (['wallet', 'profile', 'staff'].includes(h) && h !== S.tab) setTab(h); });
+    window.addEventListener('hashchange', () => { const h = hashGo(); if (['wallet', 'profile', 'staff'].includes(h) && h !== S.tab) setTab(h); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (S.lastRefresh || 0) > 60000) { S.lastRefresh = Date.now(); refresh(); } });
     S.lastRefresh = Date.now();
   }
