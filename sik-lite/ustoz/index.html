@@ -328,7 +328,7 @@ textarea.in{min-height:64px;resize:vertical}
       <div class="box soft"><h3>Qanday hisoblanadi</h3>
         <p>Har bir o‘quvchingizning o‘qish oyidan <b>${esc(d.pct)}%</b> sizga hisoblanadi.</p>
         <p>Pul ota-ona to‘lagandan keyin balansingizga tushadi, ungacha «Kutilmoqda»da turadi.</p>
-        <p>Rahbar balansni sizga to‘lab bergach, «To‘landi» deb belgilaydi.</p></div>`;
+        <p>Rahbar balansni har oy boshida to‘laydi va «To‘landi» deb belgilaydi.</p></div>`;
     bindStudents(el);
     $('balCard').addEventListener('click', () => setTab('income'));
     el.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { S.filter = b.dataset.f; setTab('students'); }));
@@ -345,7 +345,7 @@ textarea.in{min-height:64px;resize:vertical}
         <button type="button" data-f="unpaid" class="${S.filter === 'unpaid' ? 'on' : ''}">To‘lamagan · ${unpaid.length}</button>
       </div>
       ${list.length ? `<div class="list">${list.map(studentRow).join('')}</div>` : `<p class="empty">${st.length ? 'Bu ro‘yxatda o‘quvchi yo‘q.' : 'Sizga hali o‘quvchi biriktirilmagan. O‘quvchilarni rahbar biriktiradi.'}</p>`}
-      <p class="muted">DZ — uy vazifasi: har kuni bitta tez aytish. «DZ 5/7» — oxirgi 7 kunning 5 tasida bajarilgan; yashil bo‘lsa, bugun ham bajarilgan.</p>`;
+      <p class="muted">DZ — uy vazifasi: har kuni bitta tez aytish. «DZ 5/7» — oxirgi 7 kunning 5 tasida bajarilgan; yashil bo‘lsa, bugun ham bajarilgan. Har kuni soat 20:00 da 2 kundan beri DZ qilmaganlar ro‘yxati botga keladi.</p>`;
     bindStudents(el);
     $('stChips').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; S.filter = b.dataset.f; renderStudents(); });
   }
