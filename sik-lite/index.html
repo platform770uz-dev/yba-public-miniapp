@@ -506,6 +506,8 @@ a{color:var(--coral-t)}
     return { text: 'To‘lov kutilmoqda', cls: 'gray' };
   }
   function bookingOf(c) { return c && S.data.bookings.find((b) => b.child_id === c.id) || null; }
+  // A child whom the trial's money opened before a lesson day was chosen (owner, 2026-11-29): the day is paid from it.
+  function needsDay(c) { return !!c && c.status === 'trial' && !S.data.bookings.some((b) => b.child_id === c.id && !['expired', 'cancelled'].includes(b.status)); }
 
   function renderTop() {
     const d = S.data, name = first(d.me.name) || 'Ota-ona';
@@ -526,7 +528,7 @@ a{color:var(--coral-t)}
   $('bellBtn').addEventListener('click', () => openBell());
 
   // ---------- the bell and the receipts ----------
-  const NICO = { payment: '💳', payment_rejected: '⚠️', money: '💼', lesson: '📅', dz: '🎙', level: '🐻', coins: '🪙', report: '📝', student: '🎉', trial_end: '⏳', weekly: '📊' };
+  const NICO = { payment: '💳', payment_rejected: '⚠️', money: '💼', lesson: '📅', lesson_new: '🆕', open: '🐻', dz: '🎙', level: '🐻', coins: '🪙', report: '📝', student: '🎉', trial_end: '⏳', weekly: '📊' };
   async function openBell() {
     haptic('light');
     const body = sheet('Bildirishnomalar', spinner);
@@ -575,7 +577,8 @@ a{color:var(--coral-t)}
     const b = bookingOf(c);
     let dz;
     if (!c.open) {
-      const why = c.status === 'trial' ? 'Sinov muddati tugadi — asosiy kursda davom etamiz' : b && b.status === 'check_sent' ? 'Chek tekshirilmoqda — tasdiqlangach uyg‘onadi' : 'To‘lovdan keyin Super Ayiq uyg‘onadi';
+      const why = c.status === 'trial' ? (needsDay(c) ? 'Sinov darsi kunini tanlang — Super Ayiq yana uyg‘onadi' : 'Sinov muddati tugadi — asosiy kursda davom etamiz')
+        : b && b.status === 'check_sent' || (S.data.pending || []).length ? 'To‘lov tekshirilmoqda — tasdiqlangach uyg‘onadi' : 'To‘lovdan keyin Super Ayiq uyg‘onadi';
       dz = `<button class="dz off" id="dzBtn" type="button"><span><b>${esc(c.name)} · bugungi vazifa</b><span class="s">${esc(why)}</span></span><span class="mic">${ic('lock')}</span></button>`;
     } else if (c.dz_today) {
       const s = c.dz_today.stars;
@@ -610,6 +613,8 @@ a{color:var(--coral-t)}
     if (mainBtn) mainBtn.addEventListener('click', () => wantMain(mainBtn));
     const moveBtn = $('moveBtn');
     if (moveBtn) moveBtn.addEventListener('click', () => openSlots(bookingOf(S.child)));
+    const dayBtn = $('dayBtn');
+    if (dayBtn) dayBtn.addEventListener('click', () => openSlots(null));
   }
 
   // ---------- sign-up in the Mini App: the child, the phone (Telegram's button), the trial lesson, the check ----------
@@ -656,9 +661,13 @@ a{color:var(--coral-t)}
     if (!d.me.phone) return `<div class="box"><div class="steps"><i class="on"></i><i class="on"></i><i></i></div><h3>📱 Telefon raqamingiz</h3>
       <p>Operatorimiz sinov darsi haqida qo‘ng‘iroq qiladi. Raqam Telegram orqali bir tugmada ulanadi.</p>
       <button class="btn coral" type="button" id="phoneBtn">${ic('phone', 18).replace('class="ic"', 'class="ic" style="display:inline;vertical-align:-4px;margin-right:6px"')}Raqamni ulash</button></div>`;
-    if (!b || ['expired', 'cancelled'].includes(b.status)) return `<div class="box"><div class="steps"><i class="on"></i><i class="on"></i><i></i></div><h3>🏫 Sinov darsiga yozilish</h3>
-      <p>Markazda ochiq dars + 48 soat Super Ayiq: <b style="color:var(--ink)">${sum(d.price)} so‘m</b>. Asosiy kursga 48 soat ichida yozilsangiz, bu summa 1-oy to‘loviga hisoblanadi.</p>
-      <button class="btn coral" type="button" id="bookBtn">Kunni tanlash</button></div>`;
+    if (!b || ['expired', 'cancelled'].includes(b.status)) {
+      const waiting = (d.pending || []).length > 0;
+      return `<div class="box"><div class="steps"><i class="on"></i><i class="on"></i><i></i></div><h3>🏫 Sinov darsi: ${sum(d.price)} so‘m</h3>
+      <p>Markazda ochiq dars + Super Ayiq. To‘lov tasdiqlangach, Super Ayiq darhol uyg‘onadi — har kuni 1 ta tez aytish. Asosiy kursga dars tugagach 48 soat ichida yozilsangiz, bu summa 1-oy to‘loviga hisoblanadi.</p>
+      ${waiting ? '<p class="muted">🔎 To‘lovingiz tasdiqlanishi kutilmoqda — tasdiqlangach Super Ayiq uyg‘onadi.</p>' : ''}
+      <div class="btns"><button class="btn coral" type="button" id="bookBtn">Kunni tanlash</button>${waiting ? '' : '<button class="btn line" type="button" id="payNowBtn">Hozir to‘lash</button>'}</div></div>`;
+    }
     if (b.status === 'pending_payment') return `<div class="box"><div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i></div><h3>💳 To‘lov: ${sum(d.price)} so‘m</h3>
       <p>${b.lesson ? `📅 ${esc(fmtWhen(b.lesson.starts_at))}. ` : ''}${b.hold_until ? `Joy ${esc(fmtTime(b.hold_until))} gacha saqlanadi. ` : ''}Kartaga o‘tkazing va chek rasmini yuklang.</p>
       <div class="btns"><button class="btn coral" type="button" id="payBtn">To‘lash va chek yuklash</button>${b.can_move ? '<button class="btn line" type="button" id="moveBtn">Boshqa kun</button>' : ''}</div></div>`;
@@ -666,10 +675,11 @@ a{color:var(--coral-t)}
     return '';
   }
   function bindTrialFlow() {
-    const ph = $('phoneBtn'), bk = $('bookBtn'), pay = $('payBtn');
+    const ph = $('phoneBtn'), bk = $('bookBtn'), pay = $('payBtn'), now = $('payNowBtn');
     if (ph) ph.addEventListener('click', () => askPhone(ph));
     if (bk) bk.addEventListener('click', () => openSlots(null));
     if (pay) pay.addEventListener('click', () => openPay('trial'));
+    if (now) now.addEventListener('click', () => openPay('course', S.data.price));
   }
   // Telegram shares the phone with the bot; the signed answer (or the bot chat a moment later) saves it.
   function askPhone(btn) {
@@ -695,14 +705,18 @@ a{color:var(--coral-t)}
     const r = await busy(null, () => api('slots'));
     if (!r) { closeSheet(); return; }
     const list = r.slots.filter((x) => !move || !move.lesson || x.starts_at !== move.lesson.starts_at);
+    const prepaid = !move && needsDay(S.child);
+    const canPayNow = !move && S.child && S.child.status === 'new' && !(S.data.pending || []).length;
     body.innerHTML = list.length
-      ? `<div class="list">${list.map((x) => `<div class="it" data-slot="${esc(x.id)}" style="cursor:pointer"><div class="t"><b>${esc(fmtWhen(x.starts_at))}</b><small>${esc(x.title)} · ${x.duration_min} daqiqa · ${x.free} joy</small></div>${ic('chev', 18)}</div>`).join('')}</div>${move ? '' : '<p class="muted">Joy 2 soat saqlanadi — shu vaqtda to‘lovni qiling.</p>'}`
-      : '<p class="empty">Hozircha bo‘sh sinov darsi yo‘q. Yangi kun qo‘shilishi bilan bot xabar beradi.</p>';
+      ? `<div class="list">${list.map((x) => `<div class="it" data-slot="${esc(x.id)}" style="cursor:pointer"><div class="t"><b>${esc(fmtWhen(x.starts_at))}</b><small>${esc(x.title)} · ${x.duration_min} daqiqa · ${x.free} joy</small></div>${ic('chev', 18)}</div>`).join('')}</div>${move ? '' : prepaid ? '<p class="muted">To‘lov qilingan — kunni tanlasangiz, joy darhol band bo‘ladi.</p>' : '<p class="muted">Joy 2 soat saqlanadi — shu vaqtda to‘lovni qiling.</p>'}`
+      : `<p class="empty">Hozircha bo‘sh sinov darsi yo‘q. Yangi kun qo‘shilishi bilan bot xabar beradi.</p>${canPayNow ? '<p class="muted" style="text-align:center">To‘lovni hozir qilsangiz, Super Ayiq darhol uyg‘onadi.</p><button class="btn coral" type="button" id="slotPay">Hozir to‘lash</button>' : ''}`;
+    const sp = body.querySelector('#slotPay');
+    if (sp) sp.addEventListener('click', () => { closeAllSheets(); openPay('course', S.data.price); });
     body.querySelectorAll('[data-slot]').forEach((it) => it.addEventListener('click', async () => {
       const x = await busy(null, () => (move ? api('move', { code: move.code, lesson: it.dataset.slot }) : api('book', { child: S.child.id, lesson: it.dataset.slot })));
       if (!x) return;
       haptic('success'); closeAllSheets(); await refresh();
-      if (move) toast('Dars ko‘chirildi ✅'); else openPay('trial');
+      if (move) toast('Dars ko‘chirildi ✅'); else if (x.paid) toast('Joy band qilindi ✅ To‘lov balansdan olindi'); else openPay('trial');
     }));
   }
   // A card transfer: the card, then a photo of the check (shrunk here), then the owner confirms.
@@ -717,16 +731,18 @@ a{color:var(--coral-t)}
       return cv.toDataURL('image/jpeg', 0.85);
     } finally { URL.revokeObjectURL(url); }
   }
-  function openPay(purpose) {
+  // preset: the trial's price paid before a lesson day (a top-up of the balance; it wakes Super Ayiq once confirmed).
+  function openPay(purpose, preset) {
     const d = S.data, card = d.card || {}, trial = purpose === 'trial';
     const due = trial ? Math.max(1, d.bookings.filter((b) => b.status === 'pending_payment').length) : 0;
-    const amount = trial ? d.price * due : Math.max(0, -(d.money ? d.money.balance : 0));
+    const debt = trial ? 0 : Math.max(0, -(d.money ? d.money.balance : 0));
+    const amount = trial ? d.price * due : (preset || debt);
     const center = d.center || {};
     let image = '';
-    sheet(trial ? 'Sinov darsi to‘lovi' : 'Balansni to‘ldirish', `
+    sheet(trial || preset ? 'Sinov darsi to‘lovi' : 'Balansni to‘ldirish', `
       ${trial ? `<div class="box soft"><p class="muted">To‘lov summasi</p><p class="big">${sum(amount)} so‘m</p>${due > 1 ? `<p>${due} ta farzand uchun</p>` : ''}</div>`
         : `<div class="seg" id="payWay"><button type="button" data-w="card" class="on">💳 Karta</button><button type="button" data-w="cash">💵 Naqd pul</button></div>
-          <label class="f">Summa, so‘m<input class="in" id="payAmt" type="number" inputmode="numeric" min="10000" value="${amount || ''}" placeholder="Masalan: 480000"></label>${amount ? `<p class="muted">Qarz: ${sum(amount)} so‘m</p>` : ''}`}
+          <label class="f">Summa, so‘m<input class="in" id="payAmt" type="number" inputmode="numeric" min="10000" value="${amount || ''}" placeholder="Masalan: 480000"></label>${preset ? '<p class="muted">To‘lov tasdiqlangach, Super Ayiq darhol uyg‘onadi. Dars kunini keyin tanlaysiz — undan qayta to‘lov olinmaydi.</p>' : debt ? `<p class="muted">Qarz: ${sum(debt)} so‘m</p>` : ''}`}
       <div id="viaCard" style="display:flex;flex-direction:column;gap:12px">
         ${card.number ? `<div class="cardno"><div><small class="muted">Karta raqami</small><br><b>${esc(card.number)}</b>${card.holder ? `<br><small class="muted">${esc(card.holder)}</small>` : ''}</div><button class="btn sm light" type="button" id="cardCopy" aria-label="Nusxa">${ic('copy', 16)}</button></div>`
           : '<p class="muted">Karta raqami hali kiritilmagan — birozdan keyin qayta oching yoki operatorga yozing.</p>'}
@@ -777,6 +793,9 @@ a{color:var(--coral-t)}
   }
   function lessonCard(c) {
     const b = bookingOf(c);
+    if (needsDay(c)) return `<div class="box"><div class="row"><h3>📅 Sinov darsi kuni</h3><span class="tag ok">To‘langan</span></div>
+      <p>To‘lov qabul qilingan. Kunni tanlang — joy darhol band bo‘ladi, qayta to‘lash shart emas.${c.open ? '' : ' Super Ayiq yana uyg‘onadi.'}</p>
+      <button class="btn coral" type="button" id="dayBtn">Kunni tanlash</button></div>`;
     if (!b) return c.status === 'trial' && !c.open ? mainOfferBox(null) : '';
     const L = b.lesson;
     const STATUS = { pending_payment: ['To‘lov kutilmoqda', 'warn'], check_sent: ['Chek tekshirilmoqda', 'warn'], paid: ['To‘langan', 'ok'], attended: ['Darsga keldi', 'ok'], no_show: ['Darsga kelmadi', 'bad'], converted: ['Asosiy kursda', 'ok'], expired: ['Bron muddati o‘tdi', 'bad'] };
@@ -813,7 +832,7 @@ a{color:var(--coral-t)}
     const hello = greet ? `Salom, ${first(S.data.me.name) || 'do‘stim'}!` : '';
     const after = () => {
       if (!c) { bear.sleep(true, 'Zzz… ismimni bilsam uyg‘onaman'); return; }
-      if (!c.open) { bear.sleep(true, c.status === 'trial' ? 'Zzz… asosiy kursda davom etamiz' : `Zzz… ${c.name}, to‘lovdan keyin uyg‘onaman`); return; }
+      if (!c.open) { bear.sleep(true, c.status === 'trial' ? (needsDay(c) ? 'Zzz… dars kunini tanlang — uyg‘onaman' : 'Zzz… asosiy kursda davom etamiz') : `Zzz… ${c.name}, to‘lovdan keyin uyg‘onaman`); return; }
       if (!c.dz_today) { bear.sleep(true, `Zzz… ${c.name}, tez aytsang uyg‘onaman`); return; }
       bear.sleep(false);
       bear.say(`${c.name}, bugun zo‘r bo‘ldi!`, 2200);
@@ -1172,9 +1191,9 @@ a{color:var(--coral-t)}
     sheet(l ? 'Darsni tahrirlash' : 'Yangi sinov darsi', `
       <div class="two"><label class="f">Sana<input class="in" type="date" id="lfDate" value="${d ? d.toISOString().slice(0, 10) : tomorrowISODate()}"></label>
         <label class="f">Vaqt<input class="in" type="time" id="lfTime" value="${d ? `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}` : '10:00'}"></label></div>
-      <div class="two"><label class="f">Davomiyligi, daqiqa<input class="in" type="number" id="lfDur" min="15" max="240" value="${l ? l.duration_min : 45}"></label>
-        <label class="f">Joylar<input class="in" type="number" id="lfSeats" min="1" max="200" value="${l ? l.seats : 15}"></label></div>
-      <label class="f">Nomi<input class="in" id="lfTitle" maxlength="80" value="${esc(l ? l.title : 'Ochiq sinov darsi')}"></label>
+      <div class="two"><label class="f">Davomiyligi, daqiqa<input class="in" type="number" id="lfDur" min="15" max="240" value="${l ? l.duration_min : 60}"></label>
+        <label class="f">Joylar<input class="in" type="number" id="lfSeats" min="1" max="200" value="${l ? l.seats : 8}"></label></div>
+      <label class="f">Nomi<input class="in" id="lfTitle" maxlength="80" value="${esc(l ? l.title : 'Kamera oldida birinchi qadam')}"></label>
       <label class="f">Ustoz<select class="in" id="lfTeacher"><option value="">— tanlanmagan —</option>${teachers.map((t) => `<option value="${t.telegram_id}" ${l && Number(l.teacher_id) === Number(t.telegram_id) ? 'selected' : ''}>${esc(t.name || t.username || t.telegram_id)}</option>`).join('')}</select></label>
       <p class="muted">Vaqt — Toshkent vaqti. ${l ? 'Vaqt o‘zgarsa, yozilganlarga bot xabar yuboradi.' : 'Dars qo‘shilgach, kun tanlayotgan ota-onalarga bot xabar beradi.'}</p>
       <button class="btn coral" type="button" id="lfSave">Saqlash</button>`, (body) => {
@@ -1472,6 +1491,8 @@ a{color:var(--coral-t)}
     const hash = location.hash.replace('#', '');
     S.tab = ['wallet', 'profile', 'staff'].includes(hash) ? hash : d.role && !d.children.length ? 'staff' : 'home';
     renderAll(); setTab(S.tab);
+    // «📅 Kunni tanlash» in a bot message opens the lesson days at once.
+    if (hash === 'book' && S.child && d.me.phone && (S.child.status === 'new' || needsDay(S.child))) openSlots(null);
     // Back from the trainer: ?dz=1&stars=N&pts=M celebrates the new points once.
     const backStars = Number(Q.get('stars')), backPts = Number(Q.get('pts')), backLevel = Q.get('up') === '1';
     if (Q.has('dz')) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }
@@ -1496,11 +1517,12 @@ a{color:var(--coral-t)}
     const lessonAt = now + 26 * H, past = now - 30 * H;
     const kid = { id: 'c1', name: 'Ali', age: 9, bear: 'Super Ayiq', status: 'trial', open: true, access_until: iso(now + 44 * H), points: 118, level: 1, level_name: 'Gapiradi', next: 150, prev: 0, streak: 3, dz_today: null, month_points: 118, b2b_points: 300, coins: 0, coins_som: 0, discount: 0, rank: 2, league: 'week' };
     if (MOCK_AS === 'expired') Object.assign(kid, { open: false, access_until: iso(now - 5 * H) });
+    if (MOCK_AS === 'paid' || MOCK_AS === 'paidslept') Object.assign(kid, { points: 10, streak: 0, rank: null, month_points: 10, open: MOCK_AS === 'paid', access_until: iso(MOCK_AS === 'paid' ? now + 47 * H : now - 2 * H) });
     if (MOCK_AS === 'student') Object.assign(kid, { status: 'student', access_until: null, points: 412, level: 3, level_name: 'Video oladi', next: 600, prev: 350, month_points: 236, coins: 650, coins_som: 65000, discount: 60000, rank: 4, league: 'month' });
     const booking = { code: 'K7M2Q', child: 'Ali', child_id: 'c1', status: MOCK_AS === 'expired' ? 'attended' : 'paid', hold_until: null, access_until: kid.access_until, lesson: { starts_at: iso(MOCK_AS === 'expired' ? past - 48 * H : lessonAt), duration_min: 45 }, can_move: MOCK_AS !== 'expired', want_main: false, report: MOCK_AS === 'expired' ? { ratings: { nutq: 4, kamera: 3, matematika: 5 }, comment: 'Tez aytishni zo‘r aytdi' } : null, offer: { course: 600000, pct: 20, season: 'Qorbo‘ron', after: 480000, credit: MOCK_AS === 'expired' ? 0 : 99000, final: 381000, until: MOCK_AS === 'expired' ? null : kid.access_until } };
     const m = {
       kids: ['guest', 'new'].includes(MOCK_AS) ? [] : [kid],
-      bookings: ['guest', 'new', 'student'].includes(MOCK_AS) ? [] : [booking],
+      bookings: ['guest', 'new', 'student', 'paid', 'paidslept'].includes(MOCK_AS) ? [] : [booking],
       role,
       history: [{ type: 'ball', kind: 'dz', amount: 8, note: 'Tez aytish 3⭐', at: iso(now - 20 * H) }, { type: 'ball', kind: 'dz', amount: 7, note: 'Tez aytish 2⭐', at: iso(now - 44 * H) }, { type: 'ball', kind: 'welcome', amount: 10, note: 'Xush kelibsiz', at: iso(now - 46 * H) }].concat(MOCK_AS === 'student' ? [{ type: 'tanga', kind: 'order', amount: 650, note: '«Gulzor» kafesi uchun video', at: iso(now - 5 * 24 * H) }] : []),
       lessons: [{ id: 'l1', starts_at: iso(lessonAt), duration_min: 45, seats: 15, title: 'Ochiq sinov darsi', teacher_id: null, status: 'open', booked: 6, paid: 4, came: 0 }, { id: 'l2', starts_at: iso(now - 10 * 60000), duration_min: 45, seats: 15, title: 'Ochiq sinov darsi', teacher_id: 1, status: 'open', booked: 3, paid: 3, came: 1 }],
@@ -1518,6 +1540,7 @@ a{color:var(--coral-t)}
     m.pending = [];
     m.lines = fresh ? [] : MOCK_AS === 'student'
       ? [{ kind: 'cash', amount: 381000, note: 'Naqd to‘lov', at: iso(now - 3 * 24 * H), receipt: rc('000131', 381000, 'Naqd', 'Oʻqish uchun oldindan toʻlov (Super Intellekt Kids)', iso(now - 3 * 24 * H)) }, { kind: 'month', amount: -480000, note: 'O‘qish oyi: Ali', at: iso(now - 3 * 24 * H), receipt: null }, { kind: 'payment', amount: 99000, note: 'Sinov darsi to‘lovi (karta)', at: iso(now - 9 * 24 * H), receipt: rc('000118', 99000, 'Karta', 'Sinov mashgʻuloti', iso(now - 9 * 24 * H)) }]
+      : ['paid', 'paidslept'].includes(MOCK_AS) ? [{ kind: 'cash', amount: 99000, note: 'O‘qish uchun to‘lov (naqd)', at: iso(now - H), receipt: rc('000125', 99000, 'Naqd', 'Oʻqish uchun oldindan toʻlov (Super Intellekt Kids)', iso(now - H)) }]
       : [{ kind: 'payment', amount: 99000, note: 'Sinov darsi to‘lovi (karta)', at: iso(now - 30 * H), receipt: rc('000124', 99000, 'Karta', 'Sinov mashgʻuloti', iso(now - 30 * H)) }];
     m.balance = m.lines.reduce((a, x) => a + x.amount, 0);
     m.notices = fresh ? [] : [
@@ -1547,12 +1570,15 @@ a{color:var(--coral-t)}
       }
       case 'contact': M.phone = true; return ok({ phone: true });
       case 'redeem': if (String(b.code || '').length !== 6) fail('code'); return ok({ redeemed: true });
-      case 'slots': return ok({ slots: [{ id: 'l1', starts_at: M.lessons[0].starts_at, duration_min: 45, free: 9, title: 'Ochiq sinov darsi' }, { id: 'l3', starts_at: new Date(Date.now() + 74 * 3600000).toISOString(), duration_min: 45, free: 12, title: 'Ochiq sinov darsi' }] });
+      case 'slots': return ok({ slots: Q.has('nolessons') ? [] : [{ id: 'l1', starts_at: M.lessons[0].starts_at, duration_min: 60, free: 5, title: 'Kamera oldida birinchi qadam' }, { id: 'l3', starts_at: new Date(Date.now() + 74 * 3600000).toISOString(), duration_min: 60, free: 8, title: 'Kamera oldida birinchi qadam' }] });
       case 'book': {
         const k = M.kids.find((x) => x.id === b.child); const at = b.lesson === 'l3' ? Date.now() + 74 * 3600000 : Date.parse(M.lessons[0].starts_at);
+        const prepaid = k.status === 'trial' && !M.bookings.some((x) => x.child_id === k.id && !['expired', 'cancelled'].includes(x.status));
+        const until = new Date(at + 60 * 60000 + 48 * 3600000).toISOString();
         M.bookings = M.bookings.filter((x) => x.child_id !== k.id);
-        M.bookings.unshift({ code: 'N7Q2X', child: k.name, child_id: k.id, status: 'pending_payment', hold_until: new Date(Date.now() + 2 * 3600000).toISOString(), access_until: null, lesson: { starts_at: new Date(at).toISOString(), duration_min: 45 }, can_move: true, want_main: false, report: null, offer: {} });
-        return ok({ booking: { code: 'N7Q2X' }, price: 99000 });
+        M.bookings.unshift({ code: 'N7Q2X', child: k.name, child_id: k.id, status: prepaid ? 'paid' : 'pending_payment', hold_until: prepaid ? null : new Date(Date.now() + 2 * 3600000).toISOString(), access_until: prepaid ? until : null, lesson: { starts_at: new Date(at).toISOString(), duration_min: 60 }, can_move: true, want_main: false, report: null, offer: {} });
+        if (prepaid) Object.assign(k, { open: true, access_until: until });
+        return ok({ booking: { code: 'N7Q2X' }, price: 99000, paid: prepaid });
       }
       case 'move': { const x = M.bookings.find((y) => y.code === b.code); if (x) x.lesson = { starts_at: new Date(Date.now() + 74 * 3600000).toISOString(), duration_min: 45 }; return ok({}); }
       case 'pay_check': {
