@@ -6,10 +6,12 @@
 <meta name="color-scheme" content="light">
 <meta name="robots" content="noindex, nofollow">
 <title>Ustoz profili</title>
-<!-- Super Intellekt Kids: the teacher's profile («Ustoz profili»), a Mini App page of @SuperIntellektBot. API: sik-teacher
-     (Supabase project zamonaviy-kasblar). A teacher sees the so'm earned from his students' months of the course, his
-     students and the history of the earnings; the owner sees every teacher, assigns students and marks payouts.
-     Local preview on made-up data: ?mock (a teacher), ?mock=empty (a teacher without students), ?mock=owner. -->
+<!-- Super Intellekt Kids: the teacher's profile («Ustoz profili»), the Mini App of the teachers' own bot (it also opens
+     from «Boshqaruv» of @SuperIntellektBot). API: sik-teacher (Supabase project zamonaviy-kasblar). A teacher sees the
+     so'm earned from his students' months of the course, his students, his lessons with «Keldi» and the report after a
+     trial lesson, and the history of the earnings; the owner sees every teacher, accepts the requests, assigns students
+     and marks payouts. Local preview on made-up data: ?mock (a teacher), ?mock=empty (a teacher without students),
+     ?mock=owner. -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{--coral:#FF5A3C;--coral-s:#FFEDE8;--coral-t:#B5371F;--ink:#0E0E10;--ink2:#3A3A3C;--muted:#6E6E73;--faint:#8E8E93;--line:#E5E5EA;--soft:#F5F5F7;--ok:#1E8E4E;--ok-s:#E6F5EC;--warn:#9A5B00;--warn-s:#FFF3DF;--bad:#C0392B;--bad-s:#FDECEA}
@@ -126,6 +128,15 @@ textarea.in{min-height:64px;resize:vertical}
 .alert{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--coral-s);border-radius:14px;padding:12px 14px;color:var(--ink);text-decoration:none}
 .alert b{display:block;font-size:14px;font-weight:600}
 .alert small{display:block;font-size:12px;color:var(--coral-t)}
+.stars{display:flex;gap:4px;flex:none}
+.stars button{border:0;background:none;padding:2px;color:#D1D1D6}
+.stars button.on{color:var(--coral)}
+.stars svg{width:26px;height:26px;fill:currentColor;stroke:none;display:block}
+.req{background:var(--coral-s);border:0}
+.req .it{border-bottom-color:rgba(181,55,31,.15)}
+.bk{flex-direction:column;align-items:stretch;gap:6px}
+.bk .row{align-items:flex-start}
+.bk a{color:var(--coral-t)}
 </style>
 </head>
 <body>
@@ -133,6 +144,7 @@ textarea.in{min-height:64px;resize:vertical}
   <div class="load" id="loading"><div class="spin"></div><span>Profil ochilmoqda…</span></div>
   <section class="view" id="v-home"></section>
   <section class="view" id="v-students"></section>
+  <section class="view" id="v-lessons"></section>
   <section class="view" id="v-income"></section>
   <section class="view" id="v-owner"></section>
   <section class="view" id="v-kids"></section>
@@ -184,6 +196,8 @@ textarea.in{min-height:64px;resize:vertical}
     copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
     chev: '<path d="M9 6l6 6-6 6"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    star: '<path d="M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.8 6.6 19.7l1.2-6L3.3 9.5l6.1-.7z"/>',
   };
   const ic = (name, size) => `<svg class="ic" viewBox="0 0 24 24"${size ? ` style="width:${size}px;height:${size}px"` : ''} aria-hidden="true">${P[name] || ''}</svg>`;
 
@@ -201,9 +215,13 @@ textarea.in{min-height:64px;resize:vertical}
 
   // ---------- state ----------
   // data: the answer of `state`; income: the answer of `income` (a teacher); staff: the answer of `teachers` (the owner).
-  const S = { data: null, income: null, incomeErr: null, staff: null, tab: 'home', filter: 'all', kidFilter: 'all', sheets: [], lastRefresh: 0 };
+  const S = { data: null, income: null, incomeErr: null, staff: null, lessons: null, lessonsErr: null, lessonsAt: 0, tab: 'home', filter: 'all', kidFilter: 'all', sheets: [], lastRefresh: 0 };
   const isOwner = () => S.data.me.role === 'owner';
   const bot = () => (S.data && S.data.bot) || BOT;
+  // How a new teacher gets in: the teachers' bot once it is set up, else /ustoz in the parents' bot.
+  const joinSteps = () => (S.data && S.data.teacher_bot
+    ? [`Ustoz @${esc(S.data.teacher_bot)} botida Start bosadi va raqamini yuboradi.`, 'So‘rov sizga keladi — shu yerda yoki botdagi xabarda «Tasdiqlash»ni bosasiz.']
+    : [`Ustoz @${esc(BOT)} botiga <b>/ustoz</b> deb yozadi.`, 'Siz uni «Boshqaruv → Xodimlar» bo‘limida tasdiqlaysiz.']);
 
   // ---------- API ----------
   const ERR = {
@@ -212,6 +230,8 @@ textarea.in{min-height:64px;resize:vertical}
     nothing: 'To‘lanadigan pul yo‘q.', amount: 'Summani kiriting.', note: 'Tuzatish nima uchun ekanini yozing.',
     pct: 'Ulush 1 dan 90 gacha bo‘lishi kerak.', timeout: 'Javob kelmadi. Internetni tekshirib, qayta urinib ko‘ring.',
     balance_changed: 'Balans o‘zgardi — yangi summani tekshirib, qayta belgilang.',
+    too_early: '«Keldi» dars boshlanishiga 30 daqiqa qolganda ochiladi.', status: 'Bu yozuv uchun hozir mumkin emas.',
+    ratings: 'Uchala bahoni qo‘ying.', lesson: 'Dars topilmadi.', sik: 'Darslar hozir ochilmadi. Qayta urinib ko‘ring.',
   };
   const errText = (e) => ERR[e && e.code] || 'Xatolik yuz berdi. Qayta urinib ko‘ring.';
   async function api(action, body) {
@@ -222,7 +242,7 @@ textarea.in{min-height:64px;resize:vertical}
       const res = await fetch(API + action, { method: 'POST', headers: { 'content-type': 'application/json', 'x-telegram-init-data': INIT }, body: JSON.stringify(body || {}), signal: ac ? ac.signal : undefined });
       let data = {};
       try { data = (await res.json()) || {}; } catch (e) {}
-      if (!res.ok || !data.ok) { const err = new Error(data.error || `http ${res.status}`); err.code = data.error || 'http'; err.status = data.status || ''; throw err; }
+      if (!res.ok || !data.ok) { const err = new Error(data.error || `http ${res.status}`); err.code = data.error || 'http'; err.status = data.status || ''; err.bot = data.bot || ''; throw err; }
       return data;
     } catch (e) {
       if (ac && ac.signal.aborted) { const t = new Error('timeout'); t.code = 'timeout'; throw t; }
@@ -287,7 +307,9 @@ textarea.in{min-height:64px;resize:vertical}
   const teacherName = (t) => t.name || (t.username ? `@${t.username}` : `Ustoz №${t.id}`);
   function topRow() {
     const me = S.data.me, role = ROLE[me.role] || ROLE.teacher, name = first(me.name) || role;
-    return `<div class="top"><div class="hi"><div class="ava">${esc(Array.from(name)[0].toUpperCase())}</div><span>Salom, ${esc(name)}!</span></div><div class="pills"><span class="pill">${role}</span><a class="pill gray" href="${STAFF_URL}">Boshqaruv${ic('chev', 12)}</a></div></div>`;
+    // «Boshqaruv» of the parents' bot only when the page was opened there: from the teachers' bot it would not open
+    const staffLink = S.data.from === 'sik' ? `<a class="pill gray" href="${STAFF_URL}">Boshqaruv${ic('chev', 12)}</a>` : '';
+    return `<div class="top"><div class="hi"><div class="ava">${esc(Array.from(name)[0].toUpperCase())}</div><span>Salom, ${esc(name)}!</span></div><div class="pills"><span class="pill">${role}</span>${staffLink}</div></div>`;
   }
   const studentRow = (s) => `<button class="it" type="button" data-student="${esc(s.id)}"><div class="t"><b>${esc(s.name)}</b><small>${esc(kidSub(s))}</small><div class="tags">${feeTag(s.fee)}<span class="tag ${s.dz_today ? 'ok' : ''}">DZ ${esc(s.dz7)}/7</span>${s.status === 'student' ? '' : statusTag(s.status)}</div></div>${ic('chev', 18)}</button>`;
   function bindStudents(root) { root.querySelectorAll('[data-student]').forEach((b) => b.addEventListener('click', () => openStudent(byId(S.data.students, b.dataset.student).id))); }
@@ -324,12 +346,13 @@ textarea.in{min-height:64px;resize:vertical}
         <button class="tile" type="button" data-f="all"><b>${st.filter((s) => s.dz_today).length} / ${st.length}</b><small>Bugun DZ</small></button>
       </div>
       <div class="box"><h3>O‘quvchilarim</h3>${st.length ? `<div class="list">${st.slice(0, 6).map(studentRow).join('')}</div>${st.length > 6 ? '<button class="btn light" type="button" data-f="all">Hammasini ko‘rish</button>' : ''}` : none}</div>
-      ${d.lessons.length ? `<div class="box"><h3>Sinov darslarim</h3><div class="list">${d.lessons.map((l) => `<div class="it"><div class="t"><b>${esc(fmtWhen(l.starts_at))}</b><small>${esc([l.title, `yozilgan: ${l.booked} / ${l.seats}`].filter(Boolean).join(' · '))}</small></div><a class="btn sm light" href="${STAFF_URL}">Ochish</a></div>`).join('')}</div></div>` : ''}
+      ${d.lessons.length ? `<div class="box"><h3>Sinov darslarim</h3><div class="list">${d.lessons.map((l) => `<div class="it"><div class="t"><b>${esc(fmtWhen(l.starts_at))}</b><small>${esc([l.title, `yozilgan: ${l.booked} / ${l.seats}`].filter(Boolean).join(' · '))}</small></div><button class="btn sm light" type="button" data-open-lesson="${esc(l.id)}">Ochish</button></div>`).join('')}</div></div>` : ''}
       <div class="box soft"><h3>Qanday hisoblanadi</h3>
         <p>Har bir o‘quvchingizning o‘qish oyidan <b>${esc(d.pct)}%</b> sizga hisoblanadi.</p>
         <p>Pul ota-ona to‘lagandan keyin balansingizga tushadi, ungacha «Kutilmoqda»da turadi.</p>
         <p>Rahbar balansni har oy boshida to‘laydi va «To‘landi» deb belgilaydi.</p></div>`;
     bindStudents(el);
+    el.querySelectorAll('[data-open-lesson]').forEach((b) => b.addEventListener('click', () => openLesson(b.dataset.openLesson)));
     $('balCard').addEventListener('click', () => setTab('income'));
     el.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { S.filter = b.dataset.f; setTab('students'); }));
   }
@@ -397,16 +420,25 @@ textarea.in{min-height:64px;resize:vertical}
     el.innerHTML = `
       ${topRow()}
       <div class="box"><div class="row"><h3>Ustoz ulushi: ${esc(d.pct)}%</h3><button class="btn sm light" type="button" id="pctBtn">O‘zgartirish</button></div><p>Har bir o‘qish oyidan ustozga hisoblanadi. Yangi ulush faqat o‘zgartirilgandan keyin boshlangan oylarga amal qiladi.</p></div>
-      ${d.requests > 0 ? `<a class="alert" href="${STAFF_URL}"><span><b>${esc(d.requests)} kishi tasdiqlashingizni kutmoqda</b><small>«Boshqaruv → Xodimlar» bo‘limida tasdiqlang</small></span>${ic('chev', 18)}</a>` : ''}
+      ${(d.pending || []).length ? `<div class="box req"><h3>Tasdiqlashni kutmoqda · ${d.pending.length}</h3><div class="list">${d.pending.map((p) => `<div class="it bk"><div class="t"><b>${esc(p.name)}</b><small>${esc([p.username ? '@' + p.username : '', p.phone].filter(Boolean).join(' · ') || 'raqam yo‘q')}</small></div><div class="btns"><button class="btn sm coral" type="button" data-ok="${esc(p.id)}">✅ Tasdiqlash</button><button class="btn sm line" type="button" data-no="${esc(p.id)}">❌ Rad etish</button></div></div>`).join('')}</div></div>` : ''}
       <div class="box"><h3>Ustozlar</h3>${d.teachers.length ? `<div class="list">${d.teachers.map(row).join('')}</div>` : `
         <p>Hali ustoz yo‘q. Qo‘shish uchun:</p>
-        <p>1. Ustoz @${esc(bot())} botiga <b>/ustoz</b> deb yozadi.</p>
-        <p>2. Siz uni «Boshqaruv → Xodimlar» bo‘limida tasdiqlaysiz.</p>
-        <p>3. Keyin shu yerda, «Biriktirish» bo‘limida unga o‘quvchilarni biriktirasiz.</p>
-        <a class="btn light" href="${STAFF_URL}">Boshqaruvni ochish</a>`}</div>
+        <p>1. ${joinSteps()[0]}</p>
+        <p>2. ${joinSteps()[1]}</p>
+        <p>3. Keyin shu yerda, «Biriktirish» bo‘limida unga o‘quvchilarni biriktirasiz.</p>`}</div>
       <button class="btn light" type="button" id="demoBtn">Namuna: ustoz ko‘rinishi</button>`;
     $('pctBtn').addEventListener('click', openPct);
     $('demoBtn').addEventListener('click', () => { location.search = '?mock'; });
+    // a request from the teachers' bot: accept or reject right here (the same as the buttons in the bot)
+    el.querySelectorAll('[data-ok],[data-no]').forEach((b) => b.addEventListener('click', async () => {
+      const ok = b.hasAttribute('data-ok'), id = Number(b.dataset.ok || b.dataset.no);
+      const p = (d.pending || []).find((x) => Number(x.id) === id);
+      const r = await busy(b, () => api('staff_decide', { id, ok }));
+      if (!r) return;
+      haptic('success');
+      toast(!r.changed ? 'Bu so‘rov allaqachon ko‘rib chiqilgan' : ok ? `Tasdiqlandi: ${p ? p.name : ''} — endi u ustoz` : 'So‘rov rad etildi');
+      refresh();
+    }));
     el.querySelectorAll('[data-teacher]').forEach((b) => b.addEventListener('click', () => openTeacher(byId(d.teachers, b.dataset.teacher).id)));
   }
   function openPct() {
@@ -524,7 +556,7 @@ textarea.in{min-height:64px;resize:vertical}
     };
     el.innerHTML = `
       <p class="h2">Biriktirish</p>
-      ${d.teachers.length ? '' : `<div class="box soft"><p>Hali ustoz yo‘q — biriktirish uchun avval ustoz qo‘shing: u @${esc(bot())} botiga <b>/ustoz</b> deb yozadi, siz «Boshqaruv → Xodimlar» bo‘limida tasdiqlaysiz.</p></div>`}
+      ${d.teachers.length ? '' : `<div class="box soft"><p>Hali ustoz yo‘q — biriktirish uchun avval ustoz qo‘shing. ${joinSteps().join(' ')}</p></div>`}
       <div class="chips" id="kidChips">${chips.map((c) => `<button type="button" data-f="${esc(c[0])}" class="${S.kidFilter === c[0] ? 'on' : ''}">${esc(c[1])}</button>`).join('')}</div>
       ${list.length ? `<div class="list">${list.map(row).join('')}</div>` : `<p class="empty">${d.children.length ? 'Bu ro‘yxatda o‘quvchi yo‘q.' : 'Hali o‘quvchi yo‘q. Farzandlar botda ro‘yxatdan o‘tgach, shu yerda ko‘rinadi.'}</p>`}
       <p class="muted">O‘quvchini bosing va ustozini tanlang. Ustoz ulushi o‘ziga biriktirilgan o‘quvchilarning o‘qish oyidan hisoblanadi.</p>`;
@@ -540,7 +572,7 @@ textarea.in{min-height:64px;resize:vertical}
     const intro = [kidSub(c), anyActive ? 'Ustozini tanlang:' : ''].filter(Boolean).join('. ');
     const body = sheet(c.name, `
       ${intro ? `<p class="muted">${esc(intro)}</p>` : ''}
-      ${anyActive ? '' : `<div class="box soft"><p>Hali faol ustoz yo‘q. Ustoz @${esc(bot())} botiga <b>/ustoz</b> deb yozadi, siz uni «Boshqaruv → Xodimlar» bo‘limida tasdiqlaysiz.</p></div>`}
+      ${anyActive ? '' : `<div class="box soft"><p>Hali faol ustoz yo‘q. ${joinSteps().join(' ')}</p></div>`}
       <div class="list">${list.map((t) => opt(String(t.id), teacherName(t), `${t.students} o‘quvchi${t.active ? '' : ' · faol emas'}`)).join('')}${opt('', 'Hech kim', 'o‘quvchi ustozga biriktirilmaydi')}</div>`);
     let sending = false;
     body.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', async () => {
@@ -558,8 +590,91 @@ textarea.in{min-height:64px;resize:vertical}
     }));
   }
 
+  // ---------- a teacher: Darslar — the lessons, «Keldi» and the report after a trial lesson ----------
+  // The lessons live in the parents' bot (sik-lite); sik-teacher asks them there as this teacher.
+  async function loadLessons(force) {
+    if (!force && S.lessons && Date.now() - S.lessonsAt < 30000) return;
+    try { S.lessons = await api('lessons'); S.lessonsErr = null; S.lessonsAt = Date.now(); } catch (e) { S.lessonsErr = e; }
+    if (S.tab === 'lessons') renderLessons();
+  }
+  const ATTEND = { pending_payment: ['to‘lov kutilmoqda', 'warn'], check_sent: ['chek tekshirilmoqda', 'warn'], paid: ['to‘langan', 'ok'], attended: ['keldi', 'ok'], no_show: ['kelmadi', 'bad'], converted: ['asosiy kursda', 'coral'] };
+  function renderLessons() {
+    const el = $('v-lessons'), r = S.lessons;
+    if (!r) {
+      el.innerHTML = `<p class="h2">Darslar</p>${S.lessonsErr ? `<div class="box"><p>${esc(errText(S.lessonsErr))}</p><button class="btn light" type="button" id="lesRetry">Qayta urinish</button></div>` : spinner}`;
+      if (S.lessonsErr) $('lesRetry').addEventListener('click', () => { S.lessonsErr = null; renderLessons(); loadLessons(true); });
+      return;
+    }
+    const now = Date.now(), me = Number(S.data.me.id);
+    const list = (r.lessons || []).filter((l) => l.status !== 'cancelled');
+    const ahead = (l) => Date.parse(l.starts_at) + (Number(l.duration_min) || 60) * 60000 >= now - 3 * 3600000;
+    const mineUp = list.filter((l) => Number(l.teacher_id) === me && ahead(l));
+    const otherUp = list.filter((l) => Number(l.teacher_id) !== me && ahead(l));
+    const past = list.filter((l) => !ahead(l)).reverse().slice(0, 10);
+    const row = (l) => `<button class="it" type="button" data-lesson="${esc(l.id)}"><div class="t"><b>${esc(fmtWhen(l.starts_at))}</b><small>${esc([l.title, `${l.booked} / ${l.seats} band`, `${l.paid} to‘lagan`, `${l.came} keldi`].filter(Boolean).join(' · '))}</small>${dayKey(Date.parse(l.starts_at)) === dayKey(now) ? '<div class="tags"><span class="tag coral">Bugun</span></div>' : ''}</div>${ic('chev', 18)}</button>`;
+    const block = (title, rows, empty) => `<div class="box"><h3>${title}</h3>${rows.length ? `<div class="list">${rows.map(row).join('')}</div>` : `<p class="empty">${empty}</p>`}</div>`;
+    el.innerHTML = `
+      <p class="h2">Darslar</p>
+      ${block('Mening darslarim', mineUp, 'Sizga biriktirilgan yaqin dars yo‘q. Darsni rahbar yoki administrator qo‘shadi.')}
+      ${otherUp.length ? block('Boshqa darslar', otherUp, '') : ''}
+      ${past.length ? block('O‘tgan darslar', past, '') : ''}
+      <p class="muted">«Keldi» dars boshlanishiga 30 daqiqa qolganda ochiladi. Darsdan keyin «📝 Hisobot» bilan bahoni yuboring — ota-onaga botda boradi, farzandga ball qo‘shiladi.</p>`;
+    el.querySelectorAll('[data-lesson]').forEach((b) => b.addEventListener('click', () => openLesson(b.dataset.lesson)));
+  }
+  async function openLesson(id) {
+    const body = sheet('Dars', spinner);
+    const r = await loadSheet(body, () => api('lesson', { id }));
+    if (!r) return;
+    const L = r.lesson;
+    setTitle(body, fmtWhen(L.starts_at));
+    const draw = () => {
+      body.innerHTML = `
+        <div class="box soft"><p><b>${esc(L.title)}</b> · ${esc(L.duration_min)} daqiqa · ${r.bookings.length} / ${esc(L.seats)} band${L.status === 'cancelled' ? ' · <b>bekor qilingan</b>' : ''}</p></div>
+        ${r.can_mark ? '' : `<p class="muted">${ERR.too_early}</p>`}
+        ${r.bookings.length ? `<div class="list">${r.bookings.map((b, i) => {
+          const s = ATTEND[b.status] || [b.status, ''];
+          const markable = r.can_mark && ['paid', 'attended', 'no_show'].includes(b.status);
+          const reportable = r.can_mark && ['paid', 'attended', 'converted'].includes(b.status);
+          return `<div class="it bk"><div class="row"><div class="t"><b>${esc(b.child)}${b.age ? `, ${esc(b.age)} yosh` : ''}</b><small>${esc(b.parent || 'Ota-ona')}${b.phone ? ` · <a href="${esc(phoneHref(b.phone))}">${esc(b.phone)}</a>` : ''}</small></div><span class="tag ${s[1]}">${esc(s[0])}</span></div>
+            ${b.want_main ? '<div class="tags"><span class="tag coral">asosiy kursga yozilmoqchi</span></div>' : ''}
+            ${b.report && b.report.ratings ? `<small class="muted">Baho: nutq ${esc(b.report.ratings.nutq)} · kamera ${esc(b.report.ratings.kamera)} · matematika ${esc(b.report.ratings.matematika)}</small>` : ''}
+            ${markable || reportable ? `<div class="btns">${markable ? `<button class="btn sm ${b.status === 'attended' ? '' : 'line'}" type="button" data-att="${i}" data-p="1">✅ Keldi</button><button class="btn sm ${b.status === 'no_show' ? '' : 'line'}" type="button" data-att="${i}" data-p="0">❌ Kelmadi</button>` : ''}${reportable ? `<button class="btn sm light" type="button" data-rep="${i}">📝 Hisobot</button>` : ''}</div>` : ''}</div>`;
+        }).join('')}</div>` : '<p class="empty">Bu darsga hali hech kim yozilmagan.</p>'}`;
+      body.querySelectorAll('[data-att]').forEach((btn) => btn.addEventListener('click', async () => {
+        const b = r.bookings[Number(btn.dataset.att)];
+        const x = await busy(btn, () => api('attend', { code: b.code, present: btn.dataset.p === '1' }));
+        if (!x) return;
+        b.status = x.status; haptic('success'); toast(x.status === 'attended' ? `${b.child} — keldi ✅` : `${b.child} — kelmadi`); draw(); loadLessons(true);
+      }));
+      body.querySelectorAll('[data-rep]').forEach((btn) => btn.addEventListener('click', () => reportForm(r.bookings[Number(btn.dataset.rep)], draw)));
+    };
+    draw();
+  }
+  const starsRow = (key, title, val) => `<div class="row"><span>${title}</span><div class="stars" data-key="${key}">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-n="${n}" class="${n <= val ? 'on' : ''}" aria-label="${n}"><svg viewBox="0 0 24 24">${P.star}</svg></button>`).join('')}</div></div>`;
+  function reportForm(b, after) {
+    const rt = (b.report && b.report.ratings) || {};
+    const vals = { nutq: Number(rt.nutq) || 0, kamera: Number(rt.kamera) || 0, matematika: Number(rt.matematika) || 0 };
+    const body = sheet(`Hisobot · ${b.child}`, `
+      ${starsRow('nutq', '🎤 Nutq', vals.nutq)}${starsRow('kamera', '🎬 Kamera oldida', vals.kamera)}${starsRow('matematika', '➗ Matematika', vals.matematika)}
+      <label class="f">Ota-onaga bir-ikki gap<textarea class="in" id="repC" maxlength="500" placeholder="Masalan: tez aytishni zo‘r aytdi, kamera oldida biroz uyaldi">${esc((b.report && b.report.comment) || '')}</textarea></label>
+      <p class="muted">Hisobot ota-onaga Super Intellekt Kids botida boradi, farzandga ball qo‘shiladi.</p>
+      <button class="btn coral" type="button" id="repSave">Yuborish</button>`);
+    body.querySelectorAll('.stars').forEach((rowEl) => rowEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-n]'); if (!btn) return;
+      vals[rowEl.dataset.key] = Number(btn.dataset.n);
+      rowEl.querySelectorAll('button').forEach((x) => x.classList.toggle('on', Number(x.dataset.n) <= vals[rowEl.dataset.key]));
+      haptic('light');
+    }));
+    body.querySelector('#repSave').addEventListener('click', async (e) => {
+      if (!vals.nutq || !vals.kamera || !vals.matematika) { toast(ERR.ratings); haptic('error'); return; }
+      const x = await busy(e.currentTarget, () => api('report', { code: b.code, ratings: vals, comment: body.querySelector('#repC').value.trim() }));
+      if (!x) return;
+      b.report = x.report; b.status = x.status; haptic('success'); toast('Hisobot yuborildi'); closeSheet(); if (after) after(); loadLessons(true);
+    });
+  }
+
   // ---------- tabs ----------
-  const tabList = () => (isOwner() ? [['owner', 'users', 'Ustozlar'], ['kids', 'assign', 'Biriktirish']] : [['home', 'user', 'Profil'], ['students', 'users', 'O‘quvchilar'], ['income', 'wallet', 'Daromad']]);
+  const tabList = () => (isOwner() ? [['owner', 'users', 'Ustozlar'], ['kids', 'assign', 'Biriktirish']] : [['home', 'user', 'Profil'], ['students', 'users', 'O‘quvchilar'], ['lessons', 'cal', 'Darslar'], ['income', 'wallet', 'Daromad']]);
   function renderTabs() {
     const free = isOwner() ? S.staff.children.filter((c) => c.teacher_id == null).length : 0;
     $('tabRow').innerHTML = tabList().map((t) => `<button type="button" data-tab="${t[0]}" class="${S.tab === t[0] ? 'on' : ''}">${ic(t[1])}${t[2]}${t[0] === 'kids' && free ? `<i>${free}</i>` : ''}</button>`).join('');
@@ -569,6 +684,7 @@ textarea.in{min-height:64px;resize:vertical}
   function setTab(tab, silent) {
     S.tab = tab;
     if (tab === 'income') { S.incomeErr = null; loadIncome(); }
+    if (tab === 'lessons') { S.lessonsErr = null; loadLessons(); }
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === 'v-' + tab));
     renderAll();
     window.scrollTo(0, 0);
@@ -576,7 +692,7 @@ textarea.in{min-height:64px;resize:vertical}
   }
   function renderAll() {
     renderTabs();
-    ({ home: renderHome, students: renderStudents, income: renderIncome, owner: renderOwner, kids: renderKids })[S.tab]();
+    ({ home: renderHome, students: renderStudents, lessons: renderLessons, income: renderIncome, owner: renderOwner, kids: renderKids })[S.tab]();
   }
   // A quiet reload of what the screens show: after the owner's action and when the page is opened again.
   async function refresh() {
@@ -586,6 +702,7 @@ textarea.in{min-height:64px;resize:vertical}
     } catch (e) { return; }
     S.lastRefresh = Date.now();
     if (S.tab === 'income') loadIncome();
+    if (S.tab === 'lessons') loadLessons(true);
     renderAll();
   }
 
@@ -595,14 +712,14 @@ textarea.in{min-height:64px;resize:vertical}
     if (retry) $('retryBtn').addEventListener('click', () => location.reload());
   }
   async function boot() {
-    const fromBot = ['Profilni bot ichidan oching', `@${BOT} → «Boshqaruv» → «Ustoz profili»`];
+    const fromBot = ['Profilni bot ichidan oching', 'Ustozlar botida «👤 Profil» tugmasini bosing.'];
     if (!INIT && !MOCK) { stop(...fromBot); return; }
     try {
       S.data = await api('state');
       if (isOwner()) S.staff = await api('teachers');
     } catch (e) {
       if (e.code === 'no_access' && e.status === 'pending') stop('So‘rovingiz rahbarga yuborilgan', 'Rahbar tasdiqlagach, ustoz profili shu yerda ochiladi.');
-      else if (e.code === 'no_access') stop('Bu sahifa faqat ustozlar uchun', `@${BOT} botiga /ustoz deb yozing — rahbar tasdiqlaydi.`);
+      else if (e.code === 'no_access') stop('Bu sahifa faqat ustozlar uchun', e.bot ? `@${e.bot} botida Start bosing va raqamingizni yuboring — rahbar tasdiqlaydi.` : `@${BOT} botiga /ustoz deb yozing — rahbar tasdiqlaydi.`);
       else if (e.code === 'init_data' || e.code === 'origin') stop(...fromBot);
       else stop('Ulanib bo‘lmadi', errText(e), true);
       return;
@@ -652,7 +769,21 @@ textarea.in{min-height:64px;resize:vertical}
       { id: 2, name: 'Sardor Tursunov', username: '', role: 'teacher', active: true, rows: [], payouts: [] },
     ];
     const lessons = mine ? [{ id: 'l1', starts_at: iso(Date.UTC(t0.getUTCFullYear(), t0.getUTCMonth(), t0.getUTCDate() + 2, 10) - TZ), title: 'Sinov darsi', seats: 8, booked: 5 }] : [];
-    return { me: owner ? { id: 9, name: 'Akmal Rahimov', role: 'owner' } : { id: 1, name: 'Zarina Yusupova', role: 'teacher' }, pct: 20, kids, teachers, lessons, requests: 1, seq: 100 };
+    // every lesson for the «Darslar» tab: his own (one starts in 20 minutes, so «Keldi» is open), another teacher's, a past one
+    const lesson = (id, at, teacher, booked, paid, came) => ({ id, starts_at: iso(at), duration_min: 60, seats: 8, title: 'Kamera oldida birinchi qadam', teacher_id: teacher, status: 'open', booked, paid, came });
+    const allLessons = mine ? [
+      lesson('l0', now - 26 * 3600000, 1, 6, 6, 5),
+      lesson('l2', now + 20 * 60000, 1, 3, 2, 0),
+      lessons.length ? { ...lesson('l1', Date.parse(lessons[0].starts_at), 1, 5, 4, 0) } : null,
+      lesson('l3', now + 30 * 3600000, 2, 2, 2, 0),
+    ].filter(Boolean) : [];
+    const booking = (code, child, age, status, parent, i) => ({ code, child, age, status, parent, phone: `+998 90 000 00 1${i}`, report: null, want_main: i === 2 });
+    const bookings = {
+      l2: [booking('A1B2C', 'Madina', 8, 'paid', 'Nodira', 1), booking('D3E4F', 'Jasur', 10, 'paid', 'Bahodir', 2), booking('G5H6J', 'Ali', 9, 'pending_payment', 'Dilnoza', 3)],
+      l0: [booking('K7L8M', 'Sevara', 7, 'attended', 'Kamola', 4), booking('N9P1Q', 'Bekzod', 9, 'no_show', 'Malika', 5)],
+    };
+    const pending = owner ? [{ id: 777, name: 'Dilnoza Karimova', username: 'namuna_dilnoza', phone: '+998 90 000 00 77', at: iso(now - 40 * 60000) }] : [];
+    return { me: owner ? { id: 9, name: 'Akmal Rahimov', role: 'owner' } : { id: 1, name: 'Zarina Yusupova', role: 'teacher' }, pct: 20, kids, teachers, lessons, allLessons, bookings, pending, seq: 100 };
   }
   function mockApi(action, b) {
     if (!M) M = mockInit();
@@ -675,7 +806,7 @@ textarea.in{min-height:64px;resize:vertical}
     switch (action) {
       case 'state': {
         const t = owner ? null : find(M.me.id);
-        return ok({ me: M.me, pct: M.pct, money: t ? money(t) : { balance: 0, month: 0, pending: 0, paid: 0 }, students: t ? kidsOf(t).map(student) : [], lessons: t ? M.lessons : [], bot: BOT, now: nowIso });
+        return ok({ me: M.me, pct: M.pct, money: t ? money(t) : { balance: 0, month: 0, pending: 0, paid: 0 }, students: t ? kidsOf(t).map(student) : [], lessons: t ? M.lessons : [], from: 'teacher_bot', bot: 'namuna_ustozlar_bot', teacher_bot: 'namuna_ustozlar_bot', parents_bot: BOT, now: nowIso });
       }
       case 'income': {
         if (owner) fail('forbidden');
@@ -689,7 +820,7 @@ textarea.in{min-height:64px;resize:vertical}
       }
       case 'teachers':
         ownerOnly();
-        return ok({ pct: M.pct, teachers: M.teachers.map(teacher), children: M.kids.map((k) => ({ id: k.id, name: k.name, age: k.age, status: k.status, parent: k.parent, teacher_id: k.teacher_id })), requests: M.requests });
+        return ok({ pct: M.pct, teachers: M.teachers.map(teacher), children: M.kids.map((k) => ({ id: k.id, name: k.name, age: k.age, status: k.status, parent: k.parent, teacher_id: k.teacher_id })), requests: M.pending.length, pending: M.pending, bot: 'namuna_ustozlar_bot' });
       case 'teacher': {
         ownerOnly();
         const t = find(b.id);
@@ -717,6 +848,29 @@ textarea.in{min-height:64px;resize:vertical}
         if (!String(b.note || '').trim()) fail('note');
         t.rows.unshift({ id: `r${++M.seq}`, kind: 'manual', child: '', base: 0, pct: 0, amount: b.amount, note: b.note, at: nowIso, paid: false });
         return ok({ money: money(t) });
+      }
+      case 'lessons':
+        return ok({ lessons: M.allLessons, teachers: [] });
+      case 'lesson': {
+        const l = M.allLessons.find((x) => x.id === b.id) || fail('lesson');
+        return ok({ lesson: l, can_mark: Date.parse(l.starts_at) - now <= 30 * 60000, bookings: M.bookings[l.id] || [] });
+      }
+      case 'attend': case 'report': {
+        const bk = Object.values(M.bookings).flat().find((x) => x.code === b.code) || fail('status');
+        if (action === 'attend') { bk.status = b.present ? 'attended' : 'no_show'; return ok({ status: bk.status }); }
+        const r = b.ratings || {};
+        if (![r.nutq, r.kamera, r.matematika].every((n) => Number.isInteger(n) && n >= 1 && n <= 5)) fail('ratings');
+        if (bk.status === 'paid') bk.status = 'attended';
+        bk.report = { ratings: r, comment: b.comment || '', at: nowIso };
+        return ok({ status: bk.status, report: bk.report });
+      }
+      case 'staff_decide': {
+        ownerOnly();
+        const p = M.pending.find((x) => x.id === b.id);
+        if (!p) return ok({ id: b.id, status: 'active', changed: false });
+        M.pending = M.pending.filter((x) => x !== p);
+        if (b.ok) M.teachers.push({ id: p.id, name: p.name, username: p.username, role: 'teacher', active: true, rows: [], payouts: [] });
+        return ok({ id: p.id, status: b.ok ? 'active' : 'removed', changed: true });
       }
       case 'pct':
         ownerOnly();
