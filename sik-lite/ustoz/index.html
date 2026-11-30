@@ -10,8 +10,10 @@
      from «Boshqaruv» of @SuperIntellektBot). API: sik-teacher (Supabase project zamonaviy-kasblar). A teacher sees the
      so'm earned from his students' months of the course, his students, his lessons with «Keldi» and the report after a
      trial lesson, and the history of the earnings; the owner sees every teacher, accepts the requests, assigns students
-     and marks payouts. Local preview on made-up data: ?mock (a teacher), ?mock=empty (a teacher without students),
-     ?mock=owner. -->
+     and marks payouts. A teacher adds students himself (owner, 2026-11-30): «+ O‘quvchi qo‘shish» takes a child of the
+     parents' bot that has no teacher, or makes an invitation link for a new family; the Tez aytish students of his group
+     who wait for their parents are listed with a «Taklif» button. Local preview on made-up data: ?mock (a teacher),
+     ?mock=empty (a teacher without students), ?mock=owner. -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{--coral:#FF5A3C;--coral-s:#FFEDE8;--coral-t:#B5371F;--ink:#0E0E10;--ink2:#3A3A3C;--muted:#6E6E73;--faint:#8E8E93;--line:#E5E5EA;--soft:#F5F5F7;--ok:#1E8E4E;--ok-s:#E6F5EC;--warn:#9A5B00;--warn-s:#FFF3DF;--bad:#C0392B;--bad-s:#FDECEA}
@@ -232,6 +234,10 @@ textarea.in{min-height:64px;resize:vertical}
     balance_changed: 'Balans o‘zgardi — yangi summani tekshirib, qayta belgilang.',
     too_early: '«Keldi» dars boshlanishiga 30 daqiqa qolganda ochiladi.', status: 'Bu yozuv uchun hozir mumkin emas.',
     ratings: 'Uchala bahoni qo‘ying.', lesson: 'Dars topilmadi.', sik: 'Darslar hozir ochilmadi. Qayta urinib ko‘ring.',
+    mine: 'Bu bola allaqachon sizning o‘quvchingiz.', taken: 'Bu bolaning ustozi bor. O‘zgartirish — rahbarda.',
+    name: 'Ismni harflar bilan yozing (2–40 belgi).', age: 'Yoshini tanlang.', legacy: 'O‘quvchi topilmadi.',
+    attached: 'Bu o‘quvchi allaqachon botda — ro‘yxatingizda ko‘rinadi.', too_many: 'Ochiq takliflar juda ko‘p. Avvalgilari qabul qilinishini kuting.',
+    owner: 'Rahbar o‘quvchilarni «Biriktirish»da biriktiradi.',
   };
   const errText = (e) => ERR[e && e.code] || 'Xatolik yuz berdi. Qayta urinib ko‘ring.';
   async function api(action, body) {
@@ -295,6 +301,7 @@ textarea.in{min-height:64px;resize:vertical}
   const ROLE = { teacher: 'Ustoz', admin: 'Administrator', owner: 'Rahbar' };
   const STATUS = { student: ['O‘quvchi', 'ok'], trial: ['Sinov', 'coral'], new: ['Yangi', ''] };
   const KIND = { month: 'O‘qish oyi', paid: 'Ota-ona to‘ladi', reversal: 'Pul qaytarildi', manual: 'Tuzatish' };
+  const HOW = { owner: 'rahbar biriktirgan', teacher: 'o‘zingiz qo‘shgansiz', invite: 'taklifingiz bilan kelgan', legacy: 'Tez aytishdan ko‘chirilgan' };
   const statusTag = (status) => { const s = STATUS[status]; return s ? `<span class="tag ${s[1]}">${s[0]}</span>` : ''; };
   // The child's latest month of the course: how much of its price the family has paid.
   const paidUp = (s) => !!s.fee && s.fee.covered >= s.fee.amount;
@@ -334,11 +341,17 @@ textarea.in{min-height:64px;resize:vertical}
   }
 
   // ---------- a teacher: Profil, O‘quvchilar, Daromad ----------
+  // The Tez aytish students of the teacher's group whose parents are not in the bot yet, and those not invited at all.
+  const waiting = () => S.data.waiting || [];
+  const uninvited = () => waiting().filter((w) => !w.invite);
+  const NONE_TEXT = 'Hali o‘quvchingiz yo‘q. «+ O‘quvchi qo‘shish»: botdagi bolani oling yoki yangi oilaga taklif havolasini yuboring.';
   function renderHome() {
     const d = S.data, el = $('v-home'), m = d.money, st = d.students;
-    const none = '<p class="empty">Sizga hali o‘quvchi biriktirilmagan. O‘quvchilarni rahbar biriktiradi.</p>';
+    const none = `<p class="empty">${NONE_TEXT}</p><button class="btn coral" type="button" data-add>+ O‘quvchi qo‘shish</button>`;
+    const wait = waiting();
     el.innerHTML = `
       ${topRow()}
+      ${wait.length ? `<button class="alert" type="button" data-wait style="border:0;text-align:left;width:100%"><div><b>Tez aytishdan ${wait.length} o‘quvchi kutmoqda</b><small>Ota-onasi hali botda emas — taklif havolasini yuboring, natijalari bilan ko‘chadi.</small></div>${ic('chev', 18)}</button>` : ''}
       <button class="card" type="button" id="balCard"><small>Balans — sizga to‘lanadi</small><strong>${som(m.balance)}</strong><small>Shu oy:${NB}${som(m.month)} · kutilmoqda:${NB}${som(m.pending)}</small>${negNote(m, 'Minus keyingi daromadingizdan ushlab qolinadi.')}</button>
       <div class="tiles">
         <button class="tile" type="button" data-f="all"><b>${st.length}</b><small>O‘quvchilar</small></button>
@@ -353,24 +366,141 @@ textarea.in{min-height:64px;resize:vertical}
         <p>Rahbar balansni har oy boshida to‘laydi va «To‘landi» deb belgilaydi.</p></div>`;
     bindStudents(el);
     el.querySelectorAll('[data-open-lesson]').forEach((b) => b.addEventListener('click', () => openLesson(b.dataset.openLesson)));
+    el.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => openAdd()));
+    el.querySelectorAll('[data-wait]').forEach((b) => b.addEventListener('click', () => setTab('students')));
     $('balCard').addEventListener('click', () => setTab('income'));
     el.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { S.filter = b.dataset.f; setTab('students'); }));
   }
+  const waitRow = (w) => `<div class="it"><div class="t"><b>${esc(w.name)}</b><small>${esc([w.age ? `${w.age} yosh` : 'yoshi noma’lum', w.phone].filter(Boolean).join(' · '))}</small><div class="tags">${w.invite ? `<span class="tag ok">taklif yuborilgan · ${esc(w.invite.code)}</span>` : '<span class="tag warn">taklif yuborilmagan</span>'}</div></div><div class="btns" style="flex:none">${w.phone ? `<a class="btn sm line" href="${esc(phoneHref(w.phone))}" aria-label="Qo‘ng‘iroq qilish">${ic('phone', 16)}</a>` : ''}<button class="btn sm ${w.invite ? 'light' : 'coral'}" type="button" data-invite="${esc(w.id)}">${w.invite ? 'Havola' : 'Taklif'}</button></div></div>`;
   function renderStudents() {
-    const st = S.data.students, el = $('v-students');
+    const st = S.data.students, el = $('v-students'), wait = waiting();
     const paid = st.filter(paidUp), unpaid = st.filter((s) => !paidUp(s));
     const list = S.filter === 'paid' ? paid : S.filter === 'unpaid' ? unpaid : st;
     el.innerHTML = `
-      <p class="h2">O‘quvchilar</p>
+      <div class="row"><p class="h2">O‘quvchilar</p><button class="btn sm coral" type="button" id="addBtn">+ Qo‘shish</button></div>
+      ${wait.length ? `<div class="box req"><h3>Tez aytishdan · ota-onasi kutilmoqda · ${wait.length}</h3><p>Bu o‘quvchilar natijalari bilan ko‘chirilgan, lekin ota-onasi @${esc(S.data.parents_bot || BOT)} botida hali yo‘q. Taklif havolasini yuboring: ota-ona Start bossa, farzandi ballari bilan sizning ro‘yxatingizga tushadi. Ota-ona botga o‘zi kirib, shu raqamni yuborsa ham tushadi.</p><div class="list">${wait.map(waitRow).join('')}</div></div>` : ''}
       <div class="chips" id="stChips">
         <button type="button" data-f="all" class="${S.filter === 'all' ? 'on' : ''}">Hammasi · ${st.length}</button>
         <button type="button" data-f="paid" class="${S.filter === 'paid' ? 'on' : ''}">To‘lagan · ${paid.length}</button>
         <button type="button" data-f="unpaid" class="${S.filter === 'unpaid' ? 'on' : ''}">To‘lamagan · ${unpaid.length}</button>
       </div>
-      ${list.length ? `<div class="list">${list.map(studentRow).join('')}</div>` : `<p class="empty">${st.length ? 'Bu ro‘yxatda o‘quvchi yo‘q.' : 'Sizga hali o‘quvchi biriktirilmagan. O‘quvchilarni rahbar biriktiradi.'}</p>`}
-      <p class="muted">DZ — uy vazifasi: har kuni bitta tez aytish. «DZ 5/7» — oxirgi 7 kunning 5 tasida bajarilgan; yashil bo‘lsa, bugun ham bajarilgan. Har kuni soat 20:00 da 2 kundan beri DZ qilmaganlar ro‘yxati botga keladi.</p>`;
+      ${list.length ? `<div class="list">${list.map(studentRow).join('')}</div>` : `<p class="empty">${st.length ? 'Bu ro‘yxatda o‘quvchi yo‘q.' : NONE_TEXT}</p>`}
+      <p class="muted">DZ — uy vazifasi: har kuni bitta tez aytish. «DZ 5/7» — oxirgi 7 kunning 5 tasida bajarilgan; yashil bo‘lsa, bugun ham bajarilgan. Har kuni soat 20:00 da 2 kundan beri DZ qilmaganlar ro‘yxati botga keladi.</p>
+      <p class="muted">O‘quvchini faqat rahbar olib tashlaydi. Siz qo‘shgan har bir o‘quvchi haqida rahbarga xabar boradi.</p>`;
     bindStudents(el);
+    $('addBtn').addEventListener('click', () => openAdd());
+    el.querySelectorAll('[data-invite]').forEach((b) => b.addEventListener('click', () => openLegacyInvite(byId(wait, b.dataset.invite), b)));
     $('stChips').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; S.filter = b.dataset.f; renderStudents(); });
+  }
+
+  // ---------- a teacher adds a student: a child of the parents' bot, or an invitation link ----------
+  const STATUS_SUB = { student: 'o‘quvchi', trial: 'sinov darsida', new: 'botda ro‘yxatdan o‘tgan' };
+  function openAdd(mode) {
+    const body = sheet('O‘quvchi qo‘shish', '');
+    let tab = mode || 'bot', q = '', seq = 0, timer = 0;
+    const draw = () => {
+      body.innerHTML = `
+        <div class="seg" id="addSeg"><button type="button" data-m="bot" class="${tab === 'bot' ? 'on' : ''}">Botdagi bolalar</button><button type="button" data-m="new" class="${tab === 'new' ? 'on' : ''}">Yangi oila</button></div>
+        <div id="addBody"></div>`;
+      body.querySelector('#addSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === tab) return; tab = b.dataset.m; haptic('light'); draw(); });
+      if (tab === 'bot') drawBot(); else drawNew();
+    };
+    // the children of @SuperIntellektBot nobody teaches yet
+    const drawBot = () => {
+      const box = body.querySelector('#addBody');
+      box.innerHTML = `<div class="sh-b"><input class="in" id="kidQ" type="search" placeholder="Ism yoki ota-onasining ismi" value="${esc(q)}" autocomplete="off"><div id="kidList">${spinner}</div><p class="muted">Bu yerda @${esc(S.data.parents_bot || BOT)} botidagi, hali ustozi yo‘q bolalar. Bolani topmasangiz — «Yangi oila»: ota-onaga taklif havolasini yuboring.</p></div>`;
+      const input = box.querySelector('#kidQ');
+      input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { q = input.value.trim(); load(); }, 350); });
+      load();
+    };
+    const load = async () => {
+      const my = ++seq, list = body.querySelector('#kidList');
+      if (!list) return;
+      let r;
+      try { r = await api('free_kids', { q }); } catch (e) { if (my === seq && body.querySelector('#kidList')) body.querySelector('#kidList').innerHTML = `<p class="empty">${esc(errText(e))}</p>`; return; }
+      const el = body.querySelector('#kidList');
+      if (my !== seq || !el) return;
+      el.innerHTML = r.kids.length
+        ? `<div class="list">${r.kids.map((k) => `<div class="it"><div class="t"><b>${esc(k.name)}</b><small>${esc(kidSub(k))}</small><div class="tags">${statusTag(k.status)}</div></div><button class="btn sm coral" type="button" data-take="${esc(k.id)}">Olish</button></div>`).join('')}</div>${r.total > r.kids.length ? `<p class="muted">Yana ${r.total - r.kids.length} ta — ismini yozib qidiring.</p>` : ''}`
+        : `<p class="empty">${q ? 'Bunday bola topilmadi.' : 'Botda ustozi yo‘q bola hozircha yo‘q.'}</p>`;
+      el.querySelectorAll('[data-take]').forEach((b) => b.addEventListener('click', () => confirmTake(byId(r.kids, b.dataset.take))));
+    };
+    const confirmTake = (k) => {
+      const c = sheet(k.name, `
+        <p class="muted">${esc(kidSub(k) || STATUS_SUB[k.status] || '')}</p>
+        <div class="box soft"><p><b>${esc(k.name)}</b> sizning o‘quvchingiz bo‘ladi: ro‘yxatingizda ko‘rinadi, o‘qish oyi boshlanganda to‘lovidan <b>${esc(S.data.pct)}%</b> sizga yoziladi.</p><p>Rahbarga xabar boradi. Noto‘g‘ri bo‘lsa, faqat rahbar o‘zgartira oladi.</p></div>
+        <button class="btn coral" type="button" id="takeOk">Ha, mening o‘quvchim</button>`);
+      c.querySelector('#takeOk').addEventListener('click', async (e) => {
+        const x = await busy(e.currentTarget, () => api('take_kid', { child: k.id }));
+        if (!x) return;
+        haptic('success'); closeSheet(); closeSheet(); toast(`${k.name} — endi sizning o‘quvchingiz`);
+        refresh();
+      });
+    };
+    // a family not in the bot: the child's name and age, then a link for the parent
+    const drawNew = () => {
+      const box = body.querySelector('#addBody');
+      let age = 0;
+      box.innerHTML = `<div class="sh-b">
+        <label class="f">Farzandning ismi<input class="in" id="newName" maxlength="40" placeholder="Masalan: Ali" autocomplete="off"></label>
+        <div class="f" style="font-size:12px;color:var(--muted)">Yoshi<div class="seg" id="newAge" style="margin-top:4px">${[5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((n) => `<button type="button" data-a="${n}">${n}</button>`).join('')}</div></div>
+        <button class="btn coral" type="button" id="newGo">Taklif havolasini yaratish</button>
+        <p class="muted">Ota-ona havolani ochib Start bossa, farzandi darrov sizning o‘quvchingiz bo‘ladi, Super Ayiq ochiladi. Havola 14 kun amal qiladi.</p>
+        ${invitesBox()}</div>`;
+      box.querySelector('#newAge').addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; age = Number(b.dataset.a); box.querySelectorAll('#newAge button').forEach((x) => x.classList.toggle('on', x === b)); haptic('light'); });
+      box.querySelector('#newGo').addEventListener('click', async (e) => {
+        const name = box.querySelector('#newName').value.replace(/\s+/g, ' ').trim();
+        if (name.length < 2) { toast(ERR.name); haptic('error'); return; }
+        if (!age) { toast(ERR.age); haptic('error'); return; }
+        const x = await busy(e.currentTarget, () => api('invite_kid', { name, age }));
+        if (!x) return;
+        haptic('success');
+        refresh();
+        shareInvite(x, x.name);
+      });
+      bindInvites(box);
+    };
+    draw();
+  }
+  // The invitations of the last 14 days: open ones can be sent again.
+  function invitesBox() {
+    const list = S.data.invites || [];
+    if (!list.length) return '';
+    return `<div class="box"><h3>Takliflarim</h3><div class="list">${list.map((i) => `<button class="it" type="button" data-inv="${esc(i.code)}"${i.used ? ' disabled' : ''}><div class="t"><b>${esc(i.names || 'Taklif')}</b><small>${i.used ? `qabul qilindi ✅${fmtDate(i.used_at) ? ` · ${esc(fmtDate(i.used_at))}` : ''}` : `kod ${esc(i.code)} · ${esc(fmtDate(i.until))}gacha`}</small></div>${i.used ? '' : ic('chev', 18)}</button>`).join('')}</div></div>`;
+  }
+  function bindInvites(root) {
+    root.querySelectorAll('[data-inv]').forEach((b) => b.addEventListener('click', () => {
+      const i = (S.data.invites || []).find((x) => x.code === b.dataset.inv);
+      if (i && !i.used) shareInvite(i, i.names);
+    }));
+  }
+  // A waiting Tez aytish student: the invitation carries his name and age (the same code if he was invited before).
+  async function openLegacyInvite(w, btn) {
+    if (!w) return;
+    const x = await busy(btn, () => api('invite_kid', { legacy: w.id }));
+    if (!x) return;
+    haptic('success');
+    if (!x.again) refresh();
+    shareInvite(x, w.name, true);
+  }
+  // The link, the code and a ready message for the parent.
+  function shareInvite(x, name, legacy) {
+    const text = legacy
+      ? `Assalomu alaykum! ${name} endi Super Intellekt Kids ilovasida: Tez aytishdagi ballari saqlangan, Super Ayiq har kuni tez aytish bilan o‘sadi. Havolani oching va «Start»ni bosing 🐻`
+      : `Assalomu alaykum! ${name} uchun Super Intellekt Kids: havolani oching va «Start»ni bosing — farzandingiz guruhimga qo‘shiladi, Super Ayiq ochiladi 🐻`;
+    const body = sheet('Taklif havolasi', `
+      <div class="phone"><div><small>Kod (botga yozsa ham bo‘ladi)</small><b>${esc(x.code)}</b></div><div class="acts"><button class="btn sm line" type="button" id="invCode" aria-label="Kodni nusxalash">${ic('copy', 16)}</button></div></div>
+      <div class="box soft"><p><b>${esc(name)}</b> uchun havola:</p><p style="overflow-wrap:anywhere">${esc(x.link)}</p><p>${esc(fmtDate(x.until))}gacha amal qiladi.</p></div>
+      <button class="btn coral" type="button" id="invShare">📤 Ota-onaga yuborish</button>
+      <button class="btn light" type="button" id="invCopy">Havolani nusxalash</button>
+      <p class="muted">Ota-ona havolani ochib Start bossa, farzandi sizning ro‘yxatingizga tushadi${legacy ? ' — Tez aytishdagi ballari bilan' : ''}. Sizga va rahbarga botda xabar keladi.</p>`);
+    body.querySelector('#invCode').addEventListener('click', () => copy(String(x.code)));
+    body.querySelector('#invCopy').addEventListener('click', () => copy(String(x.link)));
+    body.querySelector('#invShare').addEventListener('click', () => {
+      const url = `https://t.me/share/url?url=${encodeURIComponent(x.link)}&text=${encodeURIComponent(text)}`;
+      try { if (tg && INIT && tg.openTelegramLink) { tg.openTelegramLink(url); return; } } catch (e) {}
+      window.open(url, '_blank');
+    });
   }
   async function loadIncome() {
     try { S.income = await api('income'); S.incomeErr = null; } catch (e) { S.incomeErr = e; }
@@ -402,13 +532,20 @@ textarea.in{min-height:64px;resize:vertical}
     const earlier = r.months.filter((m) => !f || Date.parse(m.at) !== Date.parse(f.at)); // the latest month is shown above as the current one
     const cover = (m) => (m.covered >= m.amount ? `${som(m.amount)} · to‘liq to‘langan` : m.covered > 0 ? `${som(m.amount)}dan ${som(m.covered)} to‘langan` : `${som(m.amount)} · to‘lanmagan`);
     setTitle(body, s.name);
+    const L = r.legacy;
+    const period = L && L.from ? (L.from === L.to ? fmtDate(L.from) : `${fmtDate(L.from)} — ${fmtDate(L.to)}`) : '';
+    const legacyBox = L ? `<div class="box"><h3>Tez aytishdan ko‘chirildi</h3>${kv([
+      ...(L.group ? [['Guruh', esc(L.group)]] : []), ...(period ? [['Davr', esc(period)]] : []),
+      ['Darsga keldi', `${esc(L.lessons)} marta`], ['Darsdagi tez aytish', `${esc(L.stars)} ⭐`], ['Uy vazifasi', `${esc(L.home)} kun`], ['Barakalla', esc(L.praise)],
+    ])}<p>Hammasi Super Ayiq ballariga aylandi: «Keldi» — 10, darsdagi har bir yulduz — 1, uy vazifasi — 5 + yulduzlar, «Barakalla» — 5 ball.${L.age_guessed ? ' Yoshi Tez aytishda yozilmagan edi — 10 deb olindi.' : ''}</p></div>` : '';
     body.innerHTML = `
-      <div class="tags">${statusTag(s.status)}${s.age ? `<span class="tag">${esc(s.age)} yosh</span>` : ''}</div>
+      <div class="tags">${statusTag(s.status)}${s.age ? `<span class="tag">${esc(s.age)} yosh${L && L.age_guessed ? ' (taxminan)' : ''}</span>` : ''}${s.points != null ? `<span class="tag coral">⭐ ${esc(s.points)} ball</span>` : ''}</div>
       <div class="phone"><div><small>${esc(s.parent ? `Ota-onasi: ${s.parent}` : 'Ota-onasi')}</small><b>${esc(s.phone || 'raqam yo‘q')}</b></div>${s.phone ? `<div class="acts"><a class="btn sm coral" href="${esc(phoneHref(s.phone))}" aria-label="Qo‘ng‘iroq qilish">${ic('phone', 16)}</a><button class="btn sm line" type="button" id="phCopy" aria-label="Nusxa olish">${ic('copy', 16)}</button></div>` : ''}</div>
       <div class="box"><div class="row"><h3>Joriy oy</h3>${feeTag(f)}</div>${f ? kv([['Oy narxi', som(f.amount)], ['Ota-ona to‘ladi', som(f.covered)], ['Sizga hisoblandi', som(f.mine)], ['Hali kutilmoqda', som(f.wait)], ['Oy boshlangan', esc(fmtDate(f.at))]]) : '<p>Bu o‘quvchi uchun o‘qish oyi hali boshlanmagan.</p>'}</div>
       <div class="box"><h3>Uy vazifasi — oxirgi 14 kun</h3><div class="dots">${days.map((k, i) => `<i class="${done.has(k) ? 'on' : ''}${i === 13 ? ' now' : ''}">${Number(k.slice(8))}</i>`).join('')}</div><p>${days.filter((k) => done.has(k)).length} / 14 kun bajarilgan · bugun ${done.has(today) ? 'bajarilgan' : 'hali bajarilmagan'}</p></div>
       <div class="box"><h3>Oldingi oylar</h3>${earlier.length ? `<div class="list">${earlier.map((m) => `<div class="it"><div class="t"><b>${esc(fmtDate(m.at))}</b><small>${cover(m)}</small>${m.wait > 0 ? `<small>kutilmoqda: ${som(m.wait)}</small>` : ''}</div><span class="amt">${som(m.mine)}<small>sizga</small></span></div>`).join('')}</div>` : '<p class="empty">Oldingi oylar yo‘q.</p>'}</div>
-      ${fmtDate(s.since) ? `<p class="muted">Sizda ${esc(fmtDate(s.since))}dan beri</p>` : ''}`;
+      ${legacyBox}
+      ${fmtDate(s.since) ? `<p class="muted">Sizda ${esc(fmtDate(s.since))}dan beri${HOW[s.how] ? ` · ${HOW[s.how]}` : ''}</p>` : ''}`;
     const cp = body.querySelector('#phCopy');
     if (cp) cp.addEventListener('click', () => copy(String(s.phone)));
   }
@@ -425,7 +562,7 @@ textarea.in{min-height:64px;resize:vertical}
         <p>Hali ustoz yo‘q. Qo‘shish uchun:</p>
         <p>1. ${joinSteps()[0]}</p>
         <p>2. ${joinSteps()[1]}</p>
-        <p>3. Keyin shu yerda, «Biriktirish» bo‘limida unga o‘quvchilarni biriktirasiz.</p>`}</div>
+        <p>3. Ustoz o‘quvchilarini o‘zi qo‘shadi (botdagi bolalar yoki taklif havolasi), sizga xabar keladi. O‘zgartirish — «Biriktirish»da.</p>`}</div>
       <button class="btn light" type="button" id="demoBtn">Namuna: ustoz ko‘rinishi</button>`;
     $('pctBtn').addEventListener('click', openPct);
     $('demoBtn').addEventListener('click', () => { location.search = '?mock'; });
@@ -554,12 +691,14 @@ textarea.in{min-height:64px;resize:vertical}
       const t = c.teacher_id == null ? null : byId(d.teachers, c.teacher_id);
       return `<button class="it" type="button" data-child="${esc(c.id)}"><div class="t"><b>${esc(c.name)}</b><small>${esc(kidSub(c))}</small><div class="tags">${statusTag(c.status)}${c.teacher_id == null ? '<span class="tag warn">biriktirilmagan</span>' : `<span class="tag">Ustoz: ${esc(t ? teacherName(t) : `№${c.teacher_id}`)}</span>`}${t && !t.active ? '<span class="tag warn">ustozi faol emas</span>' : ''}</div></div>${ic('chev', 18)}</button>`;
     };
+    const lg = d.legacy;
     el.innerHTML = `
       <p class="h2">Biriktirish</p>
       ${d.teachers.length ? '' : `<div class="box soft"><p>Hali ustoz yo‘q — biriktirish uchun avval ustoz qo‘shing. ${joinSteps().join(' ')}</p></div>`}
+      ${lg ? `<div class="box soft"><p><b>Tez aytishdan:</b> ${esc(lg.moved)} o‘quvchi natijalari bilan ko‘chirildi${lg.waiting ? `, ${esc(lg.waiting)} tasi ota-onasini kutmoqda (ustozi taklif havolasini yuboradi yoki ota-ona botga o‘sha raqam bilan kiradi)` : ''}. Har soatda yangilanadi${lg.synced && fmtWhen(lg.synced) ? `, oxirgisi: ${esc(fmtWhen(lg.synced))}` : ''}.</p></div>` : ''}
       <div class="chips" id="kidChips">${chips.map((c) => `<button type="button" data-f="${esc(c[0])}" class="${S.kidFilter === c[0] ? 'on' : ''}">${esc(c[1])}</button>`).join('')}</div>
       ${list.length ? `<div class="list">${list.map(row).join('')}</div>` : `<p class="empty">${d.children.length ? 'Bu ro‘yxatda o‘quvchi yo‘q.' : 'Hali o‘quvchi yo‘q. Farzandlar botda ro‘yxatdan o‘tgach, shu yerda ko‘rinadi.'}</p>`}
-      <p class="muted">O‘quvchini bosing va ustozini tanlang. Ustoz ulushi o‘ziga biriktirilgan o‘quvchilarning o‘qish oyidan hisoblanadi.</p>`;
+      <p class="muted">Ustozlar o‘quvchilarini o‘zlari qo‘shadi — har birida sizga xabar keladi. Bu yerda o‘quvchini bosib, ustozini o‘zgartirasiz yoki olib tashlaysiz. Ustoz ulushi o‘ziga biriktirilgan o‘quvchilarning o‘qish oyidan hisoblanadi.</p>`;
     $('kidChips').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; S.kidFilter = b.dataset.f; renderKids(); });
     el.querySelectorAll('[data-child]').forEach((b) => b.addEventListener('click', () => openAssign(byId(d.children, b.dataset.child))));
   }
@@ -677,7 +816,8 @@ textarea.in{min-height:64px;resize:vertical}
   const tabList = () => (isOwner() ? [['owner', 'users', 'Ustozlar'], ['kids', 'assign', 'Biriktirish']] : [['home', 'user', 'Profil'], ['students', 'users', 'O‘quvchilar'], ['lessons', 'cal', 'Darslar'], ['income', 'wallet', 'Daromad']]);
   function renderTabs() {
     const free = isOwner() ? S.staff.children.filter((c) => c.teacher_id == null).length : 0;
-    $('tabRow').innerHTML = tabList().map((t) => `<button type="button" data-tab="${t[0]}" class="${S.tab === t[0] ? 'on' : ''}">${ic(t[1])}${t[2]}${t[0] === 'kids' && free ? `<i>${free}</i>` : ''}</button>`).join('');
+    const asks = isOwner() ? 0 : uninvited().length; // Tez aytish students nobody has invited yet
+    $('tabRow').innerHTML = tabList().map((t) => `<button type="button" data-tab="${t[0]}" class="${S.tab === t[0] ? 'on' : ''}">${ic(t[1])}${t[2]}${t[0] === 'kids' && free ? `<i>${free}</i>` : ''}${t[0] === 'students' && asks ? `<i>${asks}</i>` : ''}</button>`).join('');
     $('tabs').hidden = false;
   }
   $('tabRow').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
@@ -753,7 +893,20 @@ textarea.in{min-height:64px;resize:vertical}
       { id: 'c4', name: 'Sevara Aliyeva', age: 7, status: 'student', parent: 'Kamola', dz: '11101101101011', months: [] },
       { id: 'c5', name: 'Bekzod Umarov', age: 9, status: 'trial', parent: 'Malika', dz: '00000000000010', months: [] },
       { id: 'c6', name: 'Laylo Ergasheva', age: 8, status: 'new', parent: 'Shahnoza', dz: '00000000000000', months: [] },
-    ].map((k, i) => ({ ...k, phone: `+998 90 000 00 0${i + 1}`, since: before(45 - i * 8), teacher_id: i < mine ? 1 : owner && i === 3 ? 2 : null }));
+      { id: 'c7', name: 'Muhammadali Qosimov', age: 11, status: 'student', parent: 'Feruza', dz: '00110111011101', months: [] },
+    ].map((k, i) => ({ ...k, phone: `+998 90 000 00 0${i + 1}`, since: before(45 - i * 8), teacher_id: i < Math.min(mine, 5) ? 1 : owner && i === 3 ? 2 : null,
+      points: [142, 96, 54, 88, 20, 0, 61][i], how: i === 0 ? 'legacy' : 'owner',
+      legacy: i === 0 ? { group: 'Tez aytish · 1-guruh', from: before(26), to: inMonth(2), at: before(1), by: 'link', lessons: 5, stars: 38, home: 6, praise: 2, age_guessed: false } : null }));
+    // the Tez aytish students of the group still waiting for their parents; one was invited already
+    const waiting = owner ? [] : [
+      { id: 'w1', name: 'Diyora Saidova', age: 9, phone: '+998 90 000 00 31', group: 'Tez aytish · 1-guruh' },
+      { id: 'w2', name: 'Asadbek Qodirov', age: null, phone: '', group: 'Tez aytish · 1-guruh' },
+      { id: 'w3', name: 'Sabina Yo‘ldosheva', age: 10, phone: '+998 90 000 00 33', group: 'Tez aytish · 1-guruh' },
+    ];
+    const invites = owner ? [] : [
+      { code: '482913', link: `https://t.me/${BOT}?start=f_482913`, legacy: 'w1', names: 'Diyora Saidova', at: inMonth(1), until: iso(now + 13 * DAY), used: false, used_at: null },
+      { code: '115230', link: `https://t.me/${BOT}?start=f_115230`, legacy: null, names: 'Otabek', at: inMonth(3), until: iso(now + 11 * DAY), used: true, used_at: inMonth(2) },
+    ];
     const teachers = [
       { id: 1, name: 'Zarina Yusupova', username: 'namuna_ustoz', role: 'teacher', active: true,
         rows: mine ? [
@@ -783,7 +936,7 @@ textarea.in{min-height:64px;resize:vertical}
       l0: [booking('K7L8M', 'Sevara', 7, 'attended', 'Kamola', 4), booking('N9P1Q', 'Bekzod', 9, 'no_show', 'Malika', 5)],
     };
     const pending = owner ? [{ id: 777, name: 'Dilnoza Karimova', username: 'namuna_dilnoza', phone: '+998 90 000 00 77', at: iso(now - 40 * 60000) }] : [];
-    return { me: owner ? { id: 9, name: 'Akmal Rahimov', role: 'owner' } : { id: 1, name: 'Zarina Yusupova', role: 'teacher' }, pct: 20, kids, teachers, lessons, allLessons, bookings, pending, seq: 100 };
+    return { me: owner ? { id: 9, name: 'Akmal Rahimov', role: 'owner' } : { id: 1, name: 'Zarina Yusupova', role: 'teacher' }, pct: 20, kids, teachers, lessons, allLessons, bookings, pending, waiting, invites, seq: 100 };
   }
   function mockApi(action, b) {
     if (!M) M = mockInit();
@@ -794,6 +947,8 @@ textarea.in{min-height:64px;resize:vertical}
     const find = (id) => M.teachers.find((t) => t.id === id) || fail('teacher');
     const kidsOf = (t) => M.kids.filter((k) => k.teacher_id === t.id);
     const student = (k) => ({ id: k.id, name: k.name, age: k.age, status: k.status, since: k.since, parent: k.parent, phone: k.phone, fee: k.months[0] || null, dz7: k.dz.slice(7).split('1').length - 1, dz_today: k.dz[13] === '1' });
+    const withInvite = (w) => ({ ...w, invite: M.invites.find((i) => i.legacy === w.id && !i.used) || null });
+    const newCode = () => String(100000 + Math.floor(Math.random() * 900000));
     const pending = (t) => kidsOf(t).filter((k) => k.months[0] && k.months[0].wait > 0).map((k) => ({ child: k.name, amount: k.months[0].amount, covered: k.months[0].covered, wait: k.months[0].wait, at: k.months[0].at }));
     const total = (list, key) => list.reduce((a, x) => a + x[key], 0);
     const money = (t) => ({
@@ -806,7 +961,38 @@ textarea.in{min-height:64px;resize:vertical}
     switch (action) {
       case 'state': {
         const t = owner ? null : find(M.me.id);
-        return ok({ me: M.me, pct: M.pct, money: t ? money(t) : { balance: 0, month: 0, pending: 0, paid: 0 }, students: t ? kidsOf(t).map(student) : [], lessons: t ? M.lessons : [], from: 'teacher_bot', bot: 'namuna_ustozlar_bot', teacher_bot: 'namuna_ustozlar_bot', parents_bot: BOT, now: nowIso });
+        return ok({ me: M.me, pct: M.pct, money: t ? money(t) : { balance: 0, month: 0, pending: 0, paid: 0 }, students: t ? kidsOf(t).map(student) : [], lessons: t ? M.lessons : [], waiting: t ? M.waiting.map(withInvite) : [], invites: t ? M.invites : [], from: 'teacher_bot', bot: 'namuna_ustozlar_bot', teacher_bot: 'namuna_ustozlar_bot', parents_bot: BOT, now: nowIso });
+      }
+      case 'free_kids': {
+        if (owner) fail('owner');
+        const q = String(b.q || '').toLowerCase();
+        const order = { student: 0, trial: 1, new: 2 };
+        const list = M.kids.filter((k) => k.teacher_id == null && k.status !== 'left' && (!q || k.name.toLowerCase().includes(q) || k.parent.toLowerCase().includes(q)))
+          .sort((x, y) => (order[x.status] ?? 3) - (order[y.status] ?? 3) || x.name.localeCompare(y.name))
+          .map((k) => ({ id: k.id, name: k.name, age: k.age, status: k.status, parent: k.parent, at: k.since }));
+        return ok({ kids: list, total: list.length });
+      }
+      case 'take_kid': {
+        if (owner) fail('owner');
+        const k = M.kids.find((x) => x.id === b.child) || fail('child');
+        if (k.teacher_id != null) fail(k.teacher_id === M.me.id ? 'mine' : 'taken');
+        k.teacher_id = M.me.id; k.since = nowIso; k.how = 'teacher';
+        return ok({ child: k.id, teacher_id: k.teacher_id });
+      }
+      case 'invite_kid': {
+        if (owner) fail('owner');
+        let name = String(b.name || '').trim(), age = Number(b.age);
+        if (b.legacy) {
+          const w = M.waiting.find((x) => x.id === b.legacy) || fail('legacy');
+          const had = M.invites.find((i) => i.legacy === w.id && !i.used);
+          if (had) return ok({ code: had.code, link: had.link, name: w.name, age: w.age || 10, until: had.until, again: true });
+          name = w.name; age = w.age || 10;
+        }
+        if (name.length < 2) fail('name');
+        if (!(age >= 3 && age <= 18)) fail('age');
+        const code = newCode(), inv = { code, link: `https://t.me/${BOT}?start=f_${code}`, legacy: b.legacy || null, names: name, at: nowIso, until: new Date(now + 14 * DAY).toISOString(), used: false, used_at: null };
+        M.invites.unshift(inv);
+        return ok({ code, link: inv.link, name, age, until: inv.until });
       }
       case 'income': {
         if (owner) fail('forbidden');
@@ -816,11 +1002,11 @@ textarea.in{min-height:64px;resize:vertical}
       case 'student': {
         const k = M.kids.find((x) => x.id === b.id);
         if (!k || (!owner && k.teacher_id !== M.me.id)) fail('child');
-        return ok({ student: student(k), months: k.months, dz: k.dz.split('').map((c, i) => (c === '1' ? dayKey(now - (13 - i) * DAY) : '')).filter(Boolean), today: dayKey(now) });
+        return ok({ student: { ...student(k), points: k.points, how: k.how }, months: k.months, dz: k.dz.split('').map((c, i) => (c === '1' ? dayKey(now - (13 - i) * DAY) : '')).filter(Boolean), today: dayKey(now), legacy: k.legacy });
       }
       case 'teachers':
         ownerOnly();
-        return ok({ pct: M.pct, teachers: M.teachers.map(teacher), children: M.kids.map((k) => ({ id: k.id, name: k.name, age: k.age, status: k.status, parent: k.parent, teacher_id: k.teacher_id })), requests: M.pending.length, pending: M.pending, bot: 'namuna_ustozlar_bot' });
+        return ok({ pct: M.pct, teachers: M.teachers.map(teacher), children: M.kids.map((k) => ({ id: k.id, name: k.name, age: k.age, status: k.status, parent: k.parent, teacher_id: k.teacher_id })), requests: M.pending.length, pending: M.pending, legacy: { moved: 7, waiting: 7, synced: new Date(now - 20 * 60000).toISOString() }, bot: 'namuna_ustozlar_bot' });
       case 'teacher': {
         ownerOnly();
         const t = find(b.id);
