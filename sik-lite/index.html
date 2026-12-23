@@ -6,7 +6,8 @@
 <meta name="color-scheme" content="light">
 <title>Super Ayiq</title>
 <!-- Super Intellekt Kids: the parents' Mini App in @SuperIntellektBot. API: sik-lite (project zamonaviy-kasblar).
-     Local preview on made-up data: ?mock, ?mock=guest, ?mock=expired, ?mock=student, ?mock=staff, ?mock=teacher. -->
+     Local preview on made-up data: ?mock, ?mock=guest, ?mock=expired, ?mock=student, ?mock=staff, ?mock=teacher.
+     Video lessons: the films and covers are in dars/; ?mock&seen=1 = lesson 1 is already passed. -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{--coral:#FF5A3C;--coral-d:#E8462A;--coral-s:#FFEDE8;--coral-t:#B5371F;--ink:#0E0E10;--ink2:#3A3A3C;--muted:#6E6E73;--faint:#8E8E93;--line:#E5E5EA;--soft:#F5F5F7;--stage:#F4F4F4;--ok:#1E8E4E;--ok-s:#E6F5EC;--warn:#9A5B00;--warn-s:#FFF3DF;--bad:#C0392B;--bad-s:#FDECEA}
@@ -197,6 +198,79 @@ a{color:var(--coral-t)}
 .rc h3{margin:0;font-size:16px;text-align:center}
 .rc .amt{font-size:24px;font-weight:700;text-align:center;margin:4px 0}
 .chk-photo{width:72px;height:72px;border-radius:10px;object-fit:cover;background:var(--soft);flex:none}
+/* video lessons */
+.vnew{width:100%;border:1px solid #F6C7BC;background:#FFF8F6;border-radius:18px;padding:8px 12px 8px 8px;display:flex;align-items:center;gap:12px;text-align:left}
+.vnew img{width:64px;height:84px;border-radius:12px;object-fit:cover;flex:none;background:var(--soft)}
+.vnew .t{flex:1;min-width:0}
+.vnew em{display:block;font-style:normal;font-size:12px;font-weight:600;color:var(--coral-t)}
+.vnew b{display:block;font-size:15px;line-height:1.3;margin:1px 0 2px}
+.vnew small{display:block;font-size:12px;color:var(--muted)}
+.pl{width:42px;height:42px;border-radius:50%;background:var(--coral);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.pl svg.ic{fill:currentColor;stroke-width:1.4;margin-left:2px}
+.vl{border:.5px solid var(--line);border-radius:22px;overflow:hidden;background:#fff}
+.vl .ph{position:relative;display:block;width:100%;aspect-ratio:1/.86;border:0;padding:0;background:var(--soft)}
+.vl .ph img{width:100%;height:100%;object-fit:cover;object-position:50% 38%;display:block}
+.vl .ph .pl{position:absolute;left:14px;bottom:14px;width:58px;height:58px;box-shadow:0 0 0 5px rgba(255,255,255,.45)}
+.vl .len{position:absolute;right:12px;bottom:14px;background:rgba(14,14,16,.72);color:#fff;font-size:12px;font-weight:600;border-radius:9px;padding:3px 8px}
+.vl .bd{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px}
+.vl .bd small{font-size:13px;color:var(--muted);font-weight:600}
+.vl .bd h3{margin:0;font-size:18px;line-height:1.25}
+.vl .bd p{margin:0 0 4px;font-size:13px;color:var(--muted)}
+.vr{display:flex;align-items:center;gap:12px;width:100%;border:.5px solid var(--line);background:#fff;border-radius:18px;padding:8px 14px 8px 8px;text-align:left}
+.vr .pic{position:relative;width:60px;height:76px;border-radius:12px;overflow:hidden;background:var(--soft);flex:none}
+.vr .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vr .t{flex:1;min-width:0}
+.vr .t small{display:block;font-size:12px;color:var(--muted)}
+.vr .t b{display:block;font-size:15px;line-height:1.3}
+.vr.lock .pic img{filter:grayscale(1);opacity:.45}
+.vr.lock .t b{color:var(--ink2)}
+.vr .st{width:32px;height:32px;border-radius:50%;background:var(--soft);color:var(--faint);display:flex;align-items:center;justify-content:center;flex:none}
+.vr.seen .st{background:var(--ok);color:#fff}
+.vr.seen .t small.g{color:var(--ok);font-weight:600}
+/* the player and the test after it: full screen */
+.vp{position:fixed;inset:0;background:#0E0E10;color:#fff;z-index:40;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.vp .h{display:flex;align-items:center;gap:10px;padding:10px 12px;flex:none;width:100%;max-width:520px;margin:0 auto}
+.vp .h div{flex:1;min-width:0}
+.vp .h b{display:block;font-size:15px;line-height:1.25}
+.vp .h small{display:block;font-size:12px;color:#A1A1A6}
+.vp .h button{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.vp .m{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+.vp video{height:100%;max-width:100%;object-fit:contain;border-radius:14px;display:block;background:#0E0E10}
+.vp .m .pl,.vp .m .spin,.vp .m .bad{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.vp .m .pl{width:76px;height:76px;pointer-events:none;box-shadow:0 0 0 7px rgba(255,255,255,.35)}
+.vp .m .spin{width:44px;height:44px;margin:-22px 0 0 -22px;transform:none;border-color:rgba(255,255,255,.25);border-top-color:#fff}
+.vp .m .bad{width:min(300px,84%);background:rgba(14,14,16,.92);border-radius:18px;padding:18px;text-align:center;display:flex;flex-direction:column;gap:12px;font-size:14px}
+.vp .c{display:flex;align-items:center;gap:10px;padding:2px 16px 10px;font-size:12px;color:#D1D1D6;font-variant-numeric:tabular-nums;flex:none;width:100%;max-width:520px;margin:0 auto}
+.vp .c span{flex:1;height:34px;position:relative;touch-action:none;cursor:pointer}
+.vp .c span::before,.vp .c i{content:"";position:absolute;left:0;top:15px;height:5px;border-radius:3px}
+.vp .c span::before{right:0;background:rgba(255,255,255,.22)}
+.vp .c i{background:var(--coral);width:0}
+.vp .c i::after{content:"";position:absolute;right:-7px;top:-4px;width:13px;height:13px;border-radius:50%;background:#fff}
+.vp.w{background:#fff;color:var(--ink)}
+.vp.w .h small{color:var(--muted)}
+.vp.w .h button{background:var(--soft);color:var(--ink)}
+.qz{flex:1;min-height:0;overflow-y:auto;width:100%;max-width:440px;margin:0 auto;padding:6px 16px 22px;display:flex;flex-direction:column;gap:12px}
+.qp{display:flex;gap:6px;flex:none}
+.qp i{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.qp i.on{background:var(--ink)}
+.qp i.ok{background:var(--ok)}
+.qp i.no{background:var(--bad)}
+.qz h3{margin:16px 0 8px;font-size:23px;line-height:1.28}
+.qo{border:1.5px solid var(--line);background:#fff;border-radius:18px;padding:16px;font-size:17px;font-weight:600;line-height:1.3;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:62px}
+.qo.ok{border-color:var(--ok);background:var(--ok-s);color:var(--ok)}
+.qo.no{border-color:var(--bad);background:var(--bad-s);color:var(--bad)}
+.ring{width:172px;height:172px;border-radius:50%;margin:10px auto 0;display:flex;align-items:center;justify-content:center;position:relative;flex:none}
+.ring::before{content:"";position:absolute;inset:15px;border-radius:50%;background:#fff}
+.ring b{position:relative;font-size:44px;letter-spacing:-1px}
+.qz .res{text-align:center}
+.qz .res h2{margin:0 0 4px;font-size:23px;line-height:1.25}
+.qz .res p{margin:0;color:var(--muted);font-size:15px}
+.qz .it .m1{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;background:var(--ok-s);color:var(--ok)}
+.qz .it .m1.no{background:var(--bad-s);color:var(--bad)}
+.qz .it{justify-content:flex-start;font-size:14px;padding:8px 0}
+.task{display:flex;align-items:center;gap:12px;background:var(--coral-s);border-radius:18px;padding:12px 14px;font-size:14px;line-height:1.35}
+.task .pl svg.ic{fill:none;margin:0;stroke-width:1.8}
+.task b{display:block}
 </style>
 </head>
 <body>
@@ -223,6 +297,7 @@ a{color:var(--coral-t)}
     <div id="homeBody" style="display:flex;flex-direction:column;gap:12px"></div>
   </section>
 
+  <section class="view" id="v-lessons"></section>
   <section class="view" id="v-wallet"></section>
   <section class="view" id="v-profile"></section>
   <section class="view" id="v-staff"></section>
@@ -292,6 +367,9 @@ a{color:var(--coral-t)}
     chev: '<path d="M9 6l6 6-6 6"/>',
     phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
     bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2.5h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/>',
+    play: '<rect x="3" y="5" width="18" height="14" rx="3.5"/><path d="M10.5 9.3v5.4l4.5-2.7z"/>',
+    tri: '<path d="M8 5.5v13l11-6.5z"/>',
+    back: '<path d="M15 5.5L8.5 12l6.5 6.5"/>',
     upload: '<path d="M12 16V4M7.5 8.5L12 4l4.5 4.5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>',
   };
   const ic = (name, size) => `<svg class="ic" viewBox="0 0 24 24"${size ? ` style="width:${size}px;height:${size}px"` : ''} aria-hidden="true">${P[name] || ''}</svg>`;
@@ -373,6 +451,7 @@ a{color:var(--coral-t)}
   }
   function closeSheet() {
     const ov = S.sheets.pop();
+    if (ov && ov.stop) ov.stop();
     if (ov) { ov.classList.remove('on'); setTimeout(() => ov.remove(), 200); }
     syncBack();
   }
@@ -564,12 +643,171 @@ a{color:var(--coral-t)}
     S.child = c; store.set('sa_child', c.id); haptic('light'); renderAll(); wakeOrSleep(true);
   });
 
+  // ---------- video lessons ----------
+  // Lesson 1 is open to everyone, the next ones to pupils. When a film ends, its test opens by itself; from PASS % the
+  // next lesson opens. Progress stays on the phone and in the parent's Telegram cloud: the server knows nothing about it.
+  const PASS = 80;
+  const LESSONS = [ // quiz: the question, the right answer, two wrong ones (shown in random order)
+    { n: 1, title: 'Kurs bilan tanishuv', about: 'Bahodir kursga birinchi marta keldi. Kameradan qo‘rqishni qanday yengdi?', len: '1:08', src: 'dars/1.mp4', img: 'dars/1.jpg', small: 'dars/1s.jpg', free: 1,
+      task: 'Telefonni ol va 20 soniyada o‘zing haqingda gapirib ber.',
+      quiz: [
+        ['Kursda blogerlikni nima bilan birga o‘rganamiz?', 'Matematika bilan', 'Ingliz tili bilan', 'Sport bilan'],
+        ['Super Ayiq ilovasida uyda mashq qilish uchun nima bor?', 'Tez aytish va videodarslik', 'O‘yinlar va multfilmlar', 'Qo‘shiqlar va raqslar'],
+        ['Mashq qilib ball yig‘sang, nima bo‘ladi?', 'Ayiqchang o‘sadi', 'Ayiqchang uxlab qoladi', 'Telefon o‘chib qoladi'],
+        ['Bahodirning qo‘rquvi qachon qochib ketdi?', 'Tez aytishdan kulib yuborganda', 'Uyiga qaytib ketganda', 'Chiroqlar o‘chganda'],
+        ['Endi navbat senga: o‘zing haqingda necha soniyada gapirib berasan?', '20 soniyada', '2 soniyada', '200 soniyada'],
+      ] },
+    { n: 2, title: 'Men kimman va nima qilaman', small: 'dars/2s.jpg' },
+    { n: 3, title: 'Mahsulotim va xaridorim', small: 'dars/3s.jpg' },
+  ];
+  const DARS = (() => { // { child id, or g for a guest: { lesson: [watched 0/1, best test %] } }
+    const all = {};
+    const cloud = () => { try { return !MOCK && tg && INIT && tg.CloudStorage && tg.isVersionAtLeast('6.9') ? tg.CloudStorage : null; } catch (e) { return null; } };
+    const join = (text) => {
+      let b = {}, news = false;
+      try { b = JSON.parse(text || '{}') || {}; } catch (e) {}
+      for (const k of Object.keys(b)) for (const n of Object.keys(b[k] || {})) {
+        const x = b[k][n], a = (all[k] = all[k] || {})[n] || [0, 0];
+        if (!Array.isArray(x)) continue;
+        const m = [Math.max(a[0], Number(x[0]) || 0), Math.max(a[1], Number(x[1]) || 0)];
+        if (m[0] > a[0] || m[1] > a[1]) news = true;
+        all[k][n] = m;
+      }
+      return news;
+    };
+    if (MOCK) (Q.get('seen') || '').split(',').filter(Boolean).forEach((n) => { (all.g = all.g || {})[n] = [1, 100]; }); else join(store.get('sa_dars', ''));
+    const key = () => (S.child ? S.child.id : 'g');
+    const get = (n) => (all[key()] || {})[n] || (all.g || {})[n] || [0, 0];
+    return {
+      get,
+      put(n, pct) {
+        const a = get(n), k = key();
+        (all[k] = all[k] || {})[n] = [1, Math.max(a[1], pct || 0)];
+        if (MOCK) return;
+        const text = JSON.stringify(all), c = cloud();
+        store.set('sa_dars', text);
+        if (c) try { c.setItem('sa_dars', text, () => {}); } catch (e) {}
+      },
+      sync(done) { const c = cloud(); if (c) try { c.getItem('sa_dars', (err, text) => { if (!err && text && join(text)) done(); }); } catch (e) {} },
+    };
+  })();
+  const isPupil = () => !!(S.child && S.child.status === 'student');
+  const lessonState = (l) => {
+    const [seen, pct] = DARS.get(l.n);
+    if (!l.src) return 'soon';
+    if (pct >= PASS) return 'done';
+    if (!l.free && !isPupil()) return 'guest';
+    if (l.n > 1 && DARS.get(l.n - 1)[1] < PASS) return 'lock';
+    return seen ? 'test' : 'now';
+  };
+  const lessonNext = () => LESSONS.find((l) => ['now', 'test'].includes(lessonState(l)));
+  function lessonNew() {
+    const l = lessonNext(); if (!l) return '';
+    const test = lessonState(l) === 'test';
+    return `<button class="vnew" type="button" data-${test ? 'test' : 'play'}="${l.n}"><img src="${l.small}" alt=""><span class="t"><em>${test ? 'Videodan keyingi test' : 'Yangi video darslik'}</em><b>${l.n}-dars. ${esc(l.title)}</b><small>${test ? `${l.quiz.length} ta savol qoldi` : '1 daqiqa · Bahodir bilan'}</small></span><span class="pl">${ic('tri', 20)}</span></button>`;
+  }
+  function renderLessons() {
+    const open = LESSONS.filter((l) => ['now', 'test', 'done'].includes(lessonState(l))), big = lessonNext() || open[open.length - 1];
+    $('v-lessons').innerHTML = `<p class="h2">Video darslik</p><p class="muted" style="margin:-8px 0 2px">Bahodir bilan bloger bo‘lamiz: 1 daqiqa video va qisqa test</p>` + LESSONS.map((l) => {
+      const st = lessonState(l), pct = DARS.get(l.n)[1];
+      if (l === big) {
+        const tag = { now: l.free ? ['ok', 'Hamma uchun ochiq'] : ['coral', 'Yangi dars'], test: ['warn', pct ? `Test ${pct}% · kerak ${PASS}%` : 'Test qoldi'], done: ['ok', `Ko‘rildi · test ${pct}%`] }[st];
+        const btn = (cls, act, text) => `<button class="btn ${cls}" type="button" data-${act}="${l.n}">${text}</button>`;
+        return `<div class="vl"><button class="ph" type="button" data-play="${l.n}" aria-label="${l.n}-darsni ko‘rish"><img src="${l.img}" alt=""><span class="pl">${ic('tri', 28)}</span><span class="len">${l.len}</span></button>
+          <div class="bd"><div class="row"><small>${l.n}-dars</small><span class="tag ${tag[0]}">${tag[1]}</span></div><h3>${esc(l.title)}</h3><p>${esc(l.about)}</p>
+          <div class="btns">${st === 'now' ? btn('coral', 'play', 'Ko‘rish') : st === 'test' ? btn('line', 'play', 'Yana ko‘rish') + btn('coral', 'test', 'Test') : btn('line', 'play', 'Yana ko‘rish') + btn('line', 'test', 'Testni takrorlash')}</div></div></div>`;
+      }
+      if (st === 'done') return `<button class="vr seen" type="button" data-play="${l.n}"><span class="pic"><img src="${l.small}" alt=""></span><span class="t"><small>${l.n}-dars · ${l.len}</small><b>${esc(l.title)}</b><small class="g">Ko‘rildi · test ${pct}%</small></span><span class="st">${ic('check', 18)}</span></button>`;
+      const why = { soon: 'Tez orada', guest: 'Faqat o‘quvchilar uchun', lock: `${l.n - 1}-dars testidan ${PASS}% oling — ochiladi` }[st];
+      return `<div class="vr lock"><span class="pic"><img src="${l.small}" alt=""></span><span class="t"><small>${l.n}-dars</small><b>${esc(l.title)}</b><small>${why}</small></span><span class="st">${ic('lock', 17)}</span></div>`;
+    }).join('');
+  }
+  const headColor = (c) => { try { if (tg && INIT && tg.isVersionAtLeast('6.1')) { tg.setHeaderColor(c); tg.setBackgroundColor(c); } } catch (e) {} };
+  const vpHead = (title, small, right) => `<div class="h"><button type="button" data-a="back" aria-label="Orqaga">${ic('back')}</button><div><b>${esc(title)}</b><small>${esc(small)}</small></div>${right || ''}</div>`;
+  // One full-screen layer for the film and its test; Telegram's back button closes it like any sheet.
+  function openLesson(n, test) {
+    const l = LESSONS.find((x) => x.n === n);
+    if (!l || !['now', 'test', 'done'].includes(lessonState(l)) || S.sheets.some((x) => x.classList.contains('vp'))) return;
+    const v = document.createElement('div');
+    v.className = 'vp'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', l.title);
+    v.stop = () => {
+      const el = v.querySelector('video'); if (el) { el.pause(); el.removeAttribute('src'); el.load(); }
+      v.remove(); headColor('#ffffff');
+      if (S.child) renderHome(); if (S.tab === 'lessons') renderLessons();
+    };
+    v.addEventListener('click', (e) => { if (e.target.closest('[data-a="back"]')) closeSheet(); });
+    document.body.appendChild(v); S.sheets.push(v); syncBack(); haptic('light');
+    if (test) lessonTest(v, l); else lessonPlay(v, l);
+  }
+  function lessonPlay(v, l) {
+    const was = DARS.get(l.n)[0], clock = (s) => `${Math.floor(s / 60)}:${pad(Math.floor(s % 60))}`;
+    let far = 0, over = false; // the first time the film can be wound back, but not ahead
+    v.classList.remove('w'); headColor('#0E0E10');
+    v.innerHTML = `${vpHead(l.title, `${l.n}-dars`, `<button type="button" data-a="snd" aria-label="Ovoz">${ic('sound')}</button>`)}<div class="m"><video playsinline webkit-playsinline preload="auto" poster="${l.img}" src="${l.src}"></video><span class="pl" hidden>${ic('tri', 34)}</span><div class="spin"></div></div><div class="c"><time>0:00</time><span><i></i></span><time>${l.len}</time></div>`;
+    const el = v.querySelector('video'), tri = v.querySelector('.m .pl'), spin = v.querySelector('.spin'), bar = v.querySelector('.c span'), fill = v.querySelector('.c i'), now = v.querySelector('time');
+    const paint = () => { const d = el.duration || 0; fill.style.width = d ? `${Math.min(100, el.currentTime / d * 100)}%` : 0; now.textContent = clock(el.currentTime || 0); };
+    const play = () => { const p = el.play(); if (p) p.catch(() => { if (!el.error && v.isConnected) { spin.hidden = true; tri.hidden = false; } }); };
+    const finish = () => { if (over || !v.isConnected) return; over = true; el.pause(); DARS.put(l.n, 0); lessonTest(v, l); };
+    el.addEventListener('playing', () => { spin.hidden = true; tri.hidden = true; });
+    el.addEventListener('waiting', () => { spin.hidden = false; });
+    el.addEventListener('pause', () => { if (!over && !el.error) { spin.hidden = true; tri.hidden = false; } });
+    el.addEventListener('timeupdate', () => { far = Math.max(far, el.currentTime); paint(); if (el.duration && el.duration - el.currentTime < .12) finish(); });
+    el.addEventListener('ended', finish);
+    el.addEventListener('error', () => {
+      if (!el.getAttribute('src') || v.querySelector('.bad')) return;
+      spin.hidden = true; tri.hidden = true;
+      v.querySelector('.m').insertAdjacentHTML('beforeend', `<div class="bad"><span>Video yuklanmadi. Internetni tekshirib, qayta urinib ko‘ring.</span><button class="btn coral" type="button">Qayta urinish</button></div>`);
+      v.querySelector('.bad button').addEventListener('click', (e) => { e.stopPropagation(); lessonPlay(v, l); });
+    });
+    v.querySelector('.m').addEventListener('click', () => { if (el.error) return; if (el.paused) play(); else el.pause(); });
+    v.querySelector('[data-a="snd"]').addEventListener('click', (e) => { el.muted = !el.muted; e.currentTarget.innerHTML = ic(el.muted ? 'mute' : 'sound'); });
+    const seek = (e) => { const r = bar.getBoundingClientRect(), t = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (el.duration || 0); el.currentTime = Math.min(t, was ? (el.duration || 0) - .3 : far); paint(); };
+    bar.addEventListener('pointerdown', (e) => { if (!el.duration) return; try { bar.setPointerCapture(e.pointerId); } catch (x) {} seek(e); bar.onpointermove = seek; });
+    ['pointerup', 'pointercancel'].forEach((k) => bar.addEventListener(k, () => { bar.onpointermove = null; }));
+    play();
+  }
+  document.addEventListener('visibilitychange', () => { const el = document.hidden && document.querySelector('.vp video'); if (el) el.pause(); });
+  const mix = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+  // The test: how much of the film was understood. A wrong answer is marked, but the right one is not given away.
+  function lessonTest(v, l) {
+    const list = mix(l.quiz), marks = [];
+    v.classList.add('w'); headColor('#ffffff');
+    const ask = () => {
+      const i = marks.length, [text, right] = list[i];
+      v.innerHTML = `${vpHead('Test', `${l.n}-dars · ${i + 1}-savol, jami ${list.length} ta`)}<div class="qz"><div class="qp">${list.map((_, k) => `<i class="${k < i ? (marks[k] ? 'ok' : 'no') : k === i ? 'on' : ''}"></i>`).join('')}</div><h3>${esc(text)}</h3>${mix(list[i].slice(1)).map((o) => `<button class="qo" type="button">${esc(o)}</button>`).join('')}</div>`;
+      const btns = Array.from(v.querySelectorAll('.qo'));
+      btns.forEach((b) => b.addEventListener('click', () => {
+        const ok = b.textContent === right;
+        btns.forEach((x) => { x.disabled = true; });
+        b.classList.add(ok ? 'ok' : 'no'); b.insertAdjacentHTML('beforeend', ic(ok ? 'check' : 'close', 22));
+        marks.push(ok); haptic(ok ? 'success' : 'error'); if (ok) bear.SND.hello(); else bear.SND.boing();
+        setTimeout(() => { if (v.isConnected) { if (marks.length < list.length) ask(); else result(); } }, ok ? 750 : 1000);
+      }));
+    };
+    const result = () => {
+      const pct = Math.round(marks.filter(Boolean).length / marks.length * 100), ok = pct >= PASS, next = LESSONS.find((x) => x.n === l.n + 1);
+      DARS.put(l.n, pct);
+      const best = DARS.get(l.n)[1];
+      v.innerHTML = `${vpHead('Natija', `${l.n}-dars testi`)}<div class="qz"><div class="ring" style="background:conic-gradient(${ok ? 'var(--ok)' : 'var(--coral)'} ${pct}%,var(--line) 0)"><b>${pct}%</b></div>
+        <div class="res" role="status"><h2>${pct === 100 ? 'Barakalla! Hammasi to‘g‘ri' : ok ? 'Zo‘r! Videoni yaxshi tushunding' : 'Yana bir urinib ko‘r!'}</h2><p>${ok ? (next && next.src ? `${next.n}-dars ochildi` : next ? `${next.n}-dars tez orada chiqadi` : 'Hamma darslar tugadi') : best >= PASS ? `Eng yaxshi natijang: ${best}%` : `Videoni ${pct}% tushunding, kerak: ${PASS}%`}</p></div>
+        ${ok && l.task ? `<div class="task"><span class="pl">${ic('cam', 22)}</span><span><b>Endi navbat senga!</b>${esc(l.task)}</span></div>` : ''}
+        <div class="list">${list.map((q, i) => `<div class="it"><span class="m1${marks[i] ? '' : ' no'}">${ic(marks[i] ? 'check' : 'close', 15)}</span><span>${esc(q[0])}</span></div>`).join('')}</div>
+        ${ok ? '<button class="btn coral" type="button" data-a="back">Tayyor</button>' : '<button class="btn coral" type="button" data-a="again">Videoni qayta ko‘rish</button><button class="btn line" type="button" data-a="retry">Testni qayta topshirish</button>'}</div>`;
+      haptic(ok ? 'success' : 'heavy'); if (ok) bear.SND.happy();
+      const again = v.querySelector('[data-a="again"]'), retry = v.querySelector('[data-a="retry"]');
+      if (again) again.addEventListener('click', () => lessonPlay(v, l));
+      if (retry) retry.addEventListener('click', () => lessonTest(v, l));
+    };
+    ask();
+  }
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-play],[data-test]'); if (b) openLesson(Number(b.dataset.play || b.dataset.test), !!b.dataset.test); });
+
   function renderHome() {
     const c = S.child, el = $('homeBody');
     const streak = $('streak');
     streak.hidden = !(c && c.streak > 1);
     if (c && c.streak > 1) streak.textContent = `🔥 ${c.streak} kun ketma-ket`;
-    if (!c) { el.innerHTML = onboardHtml(); bindOnboard(); return; }
+    if (!c) { el.innerHTML = onboardHtml() + lessonNew(); bindOnboard(); return; }
     const pct = progressPct(c);
     const isNew = !c.open && c.status !== 'trial' && c.status !== 'student';
     const bal = S.data.money ? S.data.money.balance : 0;
@@ -597,6 +835,7 @@ a{color:var(--coral-t)}
         <button class="shop" type="button" id="shopBtn">${ic('bag', 22)}Do‘kon<em>tez orada</em></button>
       </div>
       ${dz}
+      ${lessonNew()}
       <div class="qa">
         <button type="button" data-qa="invite"><i>${ic('invite')}</i>Taklif</button>
         <button type="button" data-qa="rating"><i>${ic('trophy')}</i>Reyting</button>
@@ -1443,7 +1682,7 @@ a{color:var(--coral-t)}
   // ---------- tabs ----------
   function renderTabs() {
     const role = S.data.role;
-    const items = [['home', 'home', 'Asosiy'], ['wallet', 'wallet', 'Hamyon'], ['profile', 'user', 'Profil']];
+    const items = [['home', 'home', 'Asosiy'], ['lessons', 'play', 'Darslik'], ['wallet', 'wallet', 'Hamyon'], ['profile', 'user', 'Profil']];
     if (role) items.push(['staff', 'grid', 'Boshqaruv']);
     $('tabRow').innerHTML = items.map((t) => `<button type="button" data-tab="${t[0]}" class="${S.tab === t[0] ? 'on' : ''}">${ic(t[1])}${t[2]}</button>`).join('');
     $('tabs').hidden = false;
@@ -1452,8 +1691,9 @@ a{color:var(--coral-t)}
   function setTab(tab) {
     if (tab === 'staff' && !S.data.role) tab = 'home';
     S.tab = tab;
-    ['home', 'wallet', 'profile', 'staff'].forEach((t) => $('v-' + t).classList.toggle('on', t === tab));
+    ['home', 'lessons', 'wallet', 'profile', 'staff'].forEach((t) => $('v-' + t).classList.toggle('on', t === tab));
     renderTabs();
+    if (tab === 'lessons') renderLessons();
     if (tab === 'wallet') renderWallet();
     if (tab === 'profile') renderProfile();
     if (tab === 'staff') renderStaff();
@@ -1463,6 +1703,7 @@ a{color:var(--coral-t)}
   }
   function renderAll() {
     renderTop(); renderHome(); renderTabs();
+    if (S.tab === 'lessons') renderLessons();
     if (S.tab === 'wallet') renderWallet();
     if (S.tab === 'profile') renderProfile();
   }
@@ -1502,8 +1743,9 @@ a{color:var(--coral-t)}
       const rest = new URLSearchParams(location.search); rest.delete('go');
       try { history.replaceState(null, '', location.pathname + (rest.toString() ? `?${rest}` : '') + location.hash); } catch (e) {}
     }
-    S.tab = ['wallet', 'profile', 'staff'].includes(go) ? go : d.role && !d.children.length ? 'staff' : 'home';
+    S.tab = ['lessons', 'wallet', 'profile', 'staff'].includes(go) ? go : d.role && !d.children.length ? 'staff' : 'home';
     renderAll(); setTab(S.tab);
+    DARS.sync(() => { if (S.child) renderHome(); if (S.tab === 'lessons') renderLessons(); });
     // «📅 Kunni tanlash» in a bot message opens the lesson days at once.
     if (go === 'book' && S.child && d.me.phone && (S.child.status === 'new' || needsDay(S.child))) openSlots(null);
     // Back from the trainer: ?dz=1&stars=N&pts=M celebrates the new points once.
@@ -1517,7 +1759,7 @@ a{color:var(--coral-t)}
       }
       wakeOrSleep(false);
     });
-    window.addEventListener('hashchange', () => { const h = hashGo(); if (['wallet', 'profile', 'staff'].includes(h) && h !== S.tab) setTab(h); });
+    window.addEventListener('hashchange', () => { const h = hashGo(); if (['lessons', 'wallet', 'profile', 'staff'].includes(h) && h !== S.tab) setTab(h); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (S.lastRefresh || 0) > 60000) { S.lastRefresh = Date.now(); refresh(); } });
     S.lastRefresh = Date.now();
   }
