@@ -102,5 +102,6 @@
     skills: { naqsh: 'Naqshni topish', son: 'Sonlar', mantiq: 'Mantiq', diqqat: 'Diqqat', fazo: 'Shakl va fazo' },
     levels: { a: { age: '6–8 yosh', q: a }, b: { age: '9–11 yosh', q: b }, c: { age: '12–14 yosh', q: c } }, practice,
     _t: { norm, turn, flip, F1, F2 },
+    _h: { shape, row, grid, nums, em, big, group, cells, cubes, eq, pyr, norm, turn, flip, Q }, // the pictures, for bosqich.js
   };
 })(typeof window === 'undefined' ? globalThis : window);

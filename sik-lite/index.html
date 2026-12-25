@@ -322,10 +322,11 @@ a{color:var(--coral-t)}
 </div>
 
 <div id="v-obuna" hidden></div>
+<div id="v-way" hidden></div>
 <nav class="tabs" id="tabs" hidden><div id="tabRow"></div></nav>
 <div class="toast" id="toast"></div>
 
-<script src="../obuna/obuna.js?v=10"></script>
+<script src="../obuna/obuna.js?v=11"></script>
 <script>
 (() => {
   'use strict';
@@ -336,7 +337,7 @@ a{color:var(--coral-t)}
   const MOCK_AS = Q.get('mock') || '';
   const API = 'https://uzivivmrixstxjvzkksz.supabase.co/functions/v1/sik-lite/api/';
   const TRAINER = '../tez-aytish/';
-  const MASHQ = '../mashq/mashq.js?v=1';
+  const MASHQ = '../mashq/mashq.js?v=2', YOL = '../yol/yol.js?v=2';
   const QR_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
 
   const $ = (id) => document.getElementById(id);
@@ -724,18 +725,20 @@ a{color:var(--coral-t)}
     if (!l.src) return 'soon';
     if (pct >= PASS) return 'done';
     if (!l.free && !isPupil()) return 'guest';
-    if (l.n > 1 && DARS.get(l.n - 1)[1] < PASS) return 'lock';
+    if (l.n > 1 && !l.lv && DARS.get(l.n - 1)[1] < PASS) return 'lock';
     return seen ? 'test' : 'now';
   };
-  const lessonNext = () => LESSONS.find((l) => ['now', 'test'].includes(lessonState(l)));
+  // a lesson with lv: [1, 2] is only for children on these steps (../yol/yol.js); without it, for everybody
+  const lessonsMine = () => LESSONS.filter((l) => !l.lv || (way() && l.lv.includes(window.Yol.read(kidId()).lv)));
+  const lessonNext = () => lessonsMine().find((l) => ['now', 'test'].includes(lessonState(l)));
   function lessonNew() {
     const l = lessonNext(); if (!l) return '';
     const test = lessonState(l) === 'test';
     return `<button class="vnew" type="button" data-${test ? 'test' : 'play'}="${l.n}"><img src="${l.small}" alt=""><span class="t"><em>${test ? 'Videodan keyingi test' : 'Yangi video darslik'}</em><b>${l.n}-dars. ${esc(l.title)}</b><small>${test ? `${l.quiz.length} ta savol qoldi` : '1 daqiqa · Bahodir bilan'}</small></span><span class="pl">${ic('tri', 20)}</span></button>`;
   }
   function renderLessons() {
-    const open = LESSONS.filter((l) => ['now', 'test', 'done'].includes(lessonState(l))), big = lessonNext() || open[open.length - 1];
-    $('v-lessons').innerHTML = `<p class="h2">Video darslik</p><p class="muted" style="margin:-8px 0 2px">Bahodir bilan bloger bo‘lamiz: 1 daqiqa video va qisqa test</p>` + LESSONS.map((l) => {
+    const open = lessonsMine().filter((l) => ['now', 'test', 'done'].includes(lessonState(l))), big = lessonNext() || open[open.length - 1];
+    $('v-lessons').innerHTML = `<p class="h2">Video darslik</p><p class="muted" style="margin:-8px 0 2px">Bahodir bilan bloger bo‘lamiz: 1 daqiqa video va qisqa test</p>` + lessonsMine().map((l) => {
       const st = lessonState(l), pct = DARS.get(l.n)[1];
       if (l === big) {
         const tag = { now: l.free ? ['ok', 'Hamma uchun ochiq'] : ['coral', 'Yangi dars'], test: ['warn', pct ? `Test ${pct}% · kerak ${PASS}%` : 'Test qoldi'], done: ['ok', `Ko‘rildi · test ${pct}%`] }[st];
@@ -853,7 +856,7 @@ a{color:var(--coral-t)}
     } else {
       dz = `<button class="dz" id="dzBtn" type="button"><span><b>${esc(c.name)} · bugungi vazifa</b><span class="s">1 tez aytish · 30 soniya · +5…8 ball</span></span><span class="mic">${ic('mic')}</span></button>`;
     }
-    if (online(c)) { renderOnline(c, dz); return; }
+    if (online(c)) { (way() ? renderWayHome : renderOnline)(c, dz); return; }
     el.innerHTML = `${window.Obuna.strip(c.obuna)}
       <div class="lvl"><b>${esc(c.bear)} · ${c.level}-daraja</b><p>${esc(levelText(c))}</p>
         <div class="bar"><i style="width:${pct}%"></i></div>
@@ -910,6 +913,45 @@ a{color:var(--coral-t)}
     bindLesson();
     if (!S.mashqAsked) { S.mashqAsked = true; setTimeout(() => mashqReady().catch(() => {}), 1500); } // ready before the first tap
   }
+  // ---------- «Yo‘l» (S.data.way): the reel, the story of Bahodir, the payment; then the child's own step (../yol/yol.js) ----------
+  const way = () => !!(S.data.way && window.Yol);
+  let yolLoad = null;
+  const yolReady = () => (window.Yol ? Promise.resolve() : yolLoad || (yolLoad = new Promise((ok, no) => { const x = document.createElement('script'); x.src = YOL; x.onload = ok; x.onerror = () => { yolLoad = null; no(new Error('yol')); }; document.head.append(x); })));
+  const REEL = { src: '../yol/rils.mp4', img: '../yol/rils.webp' };
+  const wayStep = (s) => { S.waySteps = S.waySteps || {}; if (S.waySteps[s]) return; S.waySteps[s] = 1; api('way_step', { step: s }).catch(() => {}); };
+  const kidId = () => (S.child ? S.child.id : 'g');
+  const wayGroup = () => { const a = S.child ? Number(S.child.age) : 0; return !a ? 'b' : a <= 8 ? 'a' : a <= 11 ? 'b' : 'c'; };
+  const wayOffer = () => { if (S.way) { S.way.stop(); S.way = null; } $('v-way').hidden = true; S.wayPay = true; closeAllSheets(); renderAll(); window.scrollTo(0, 0); };
+  const wayTried = () => S.wayPay || (!S.wayAgain && !!window.Yol.read(kidId()).f);
+  function showWay() {
+    $('v-obuna').hidden = true; $('v-way').hidden = false; if (S.way) return;
+    wayStep('open');
+    const opText = `Assalomu alaykum! Farzandim uchun savolim bor.`;
+    S.way = window.Yol.first($('v-way'), { reel: S.wayAgain ? null : REEL, som: (S.data.start || (S.child.obuna.plans || []).find((p) => p.start)).som, haptic, onStep: wayStep, onPay: () => { wayStep('early'); wayOffer(); }, onMember: memberSheet,
+      onOperator: () => { if (S.data.operator) openLink(`https://t.me/${encodeURIComponent(S.data.operator)}?text=${encodeURIComponent(opText)}`); else toast('Botga yozing, operator javob beradi'); },
+      onStart: () => openYol('free') });
+  }
+  async function openYol(kind, group) {
+    if (kind !== 'free') try { await yolReady(); await window.Yol.ready(); } catch (e) { // the story starts inside the tap: a sound needs it
+      toast('Yuklanmadi. Internetni tekshirib, qayta urinib ko‘ring.'); return; }
+    if (S.sheets.some((x) => x.back)) return;
+    const items = [], keep = (el) => { el.back = () => false; el.stop = () => { m.stop(); if (items.length) api('way_items', { items: items.splice(0) }).catch(() => {}); if (S.child) renderHome(); }; };
+    const m = window.Yol.play({ kind, child: kidId(), group: group || wayGroup(), haptic, onStep: wayStep, onItems: (q, ok) => items.push([q.id, q.lv, ok ? 1 : 0]), onPay: wayOffer, onDone: wayOffer, onClose: () => closeSheet(),
+      onSwap: (el) => { const old = S.sheets.findIndex((x) => x.stop && x.classList.contains('z-lay')); keep(el); if (old >= 0) S.sheets[old] = el; else S.sheets.push(el); } });
+    keep(m.el); S.sheets.push(m.el); syncBack();
+  }
+  function renderWayHome(c) {
+    const el = $('homeBody'), t = mashqRead(c.id), tw = Object.values(t.tw).filter(Boolean).length, l = lessonNext(), b = bookingOf(c), day = needsDay(c), L = b && b.lesson;
+    const done = LESSONS.filter((x) => x.src && lessonState(x) === 'done').length;
+    el.innerHTML = window.Yol.home({ child: c.id, name: c.name, film: l ? (lessonState(l) === 'test' ? 'Test qoldi' : `${l.n}-darsni ko‘ring`) : `${done} ta dars tugadi`, tw: tw ? `${tw} / 20 ta aytildi` : '20 ta, ustoz ovozi bilan',
+      dz: c.dz_today ? `Bugun bajarildi, +${c.dz_today.points} ball` : '1 ta tez aytish, +8 ballgacha', off: day ? 'Kunini tanlang' : L && Date.parse(L.starts_at) > Date.now() ? fmtWhen(L.starts_at) : 'Kurs haqida' })
+      + lessonCard(c) + `<div class="qa"><button type="button" data-qa="rating"><i>${ic('trophy')}</i>Reyting</button><button type="button" data-qa="invite"><i>${ic('invite')}</i>Taklif</button></div>`;
+    if (S.wayUn) S.wayUn(); S.wayUn = window.Yol.blink(el);
+    el.querySelectorAll('[data-door]').forEach((x) => x.addEventListener('click', () => { haptic('light'); ({ test: () => openYol('level'), day: () => openYol('day'), lessons: () => setTab('lessons'), tw: () => openMashq('tw'), dz: onDz, off: openOffline })[x.dataset.door](); }));
+    el.querySelectorAll('[data-qa]').forEach((x) => x.addEventListener('click', () => ({ invite: openReferral, rating: openRating })[x.dataset.qa]()));
+    bindLesson();
+    if (!S.mashqAsked) { S.mashqAsked = true; setTimeout(() => { mashqReady().catch(() => {}); window.Yol.ready().catch(() => {}); }, 1200); window.Yol.sync(c.id, () => renderHome()); }
+  }
   function bindLesson() {
     const on = (id, fn) => { const b = $(id); if (b) b.addEventListener('click', () => fn(b)); };
     on('mainBtn', wantMain); on('moveBtn', () => openSlots(bookingOf(S.child))); on('dayBtn', demoDay); on('ownBtn', ownTime);
@@ -944,7 +986,7 @@ a{color:var(--coral-t)}
   async function openMashq(view) {
     try { await mashqReady(); } catch (e) { toast('Yuklanmadi. Internetni tekshirib, qayta urinib ko‘ring.'); return; }
     if (S.sheets.some((x) => x.back)) return;
-    const m = window.Mashq.open({ view, child: S.child ? S.child.id : 'g', haptic, onClose: () => closeSheet() });
+    const m = window.Mashq.open({ view, child: S.child ? S.child.id : 'g', haptic, way: way(), onClose: () => closeSheet() });
     m.el.back = m.back; m.el.stop = () => { m.stop(); if (S.child) renderHome(); };
     S.sheets.push(m.el); syncBack();
   }
@@ -1801,11 +1843,13 @@ a{color:var(--coral-t)}
       check: async () => (await api('obuna_state', { child: c.id })).obuna,
       ...(start ? {
         ask: async ({ name, age }) => { // the child is saved, the window stays
+          if (way()) wayStep('name');
           const r = await api('onboard', { child_name: name, age }), d = await api('state');
           S.data = d; c = S.child = d.children.find((k) => k.id === r.child) || d.children[0]; store.set('sa_child', c.id);
           return { child: c.name, state: c.obuna };
         },
-        film: S.data.start_free ? () => openLesson(1) : null,
+        film: S.data.start_free ? () => { if (way()) wayStep('film'); openLesson(1); } : null,
+        ...(way() ? { way: window.Yol.pay({ child: c ? c.id : 'g', seats: S.data.way.seats, film: 'dars/1.jpg' }), retry: () => { S.ob = null; S.wayPay = false; S.wayAgain = true; obunaGate(); window.scrollTo(0, 0); } } : {}),
         member: c ? null : memberSheet,
       } : {}),
       kids: S.data.children.map((k) => ({ id: k.id, name: k.name })),
@@ -1814,7 +1858,7 @@ a{color:var(--coral-t)}
       onClose, onOpened: async (st, go) => {
         if (!S.obStart) { $('v-obuna').hidden = true; S.ob = null; $('app').hidden = false; refresh(); return; }
         for (let i = 0; i < 4 && !online(S.child); i++) { if (i) await new Promise((r) => setTimeout(r, 1500)); await refresh(); } // the window stays until the answer says that the month is open
-        S.obStart = false; $('v-obuna').hidden = true; S.ob = null; setTab('home'); if (go === 'demo' && online(S.child)) demoDay();
+        S.obStart = false; $('v-obuna').hidden = true; S.ob = null; setTab('home'); if (go === 'demo' && online(S.child)) demoDay(); if (go === 'level' && online(S.child)) openYol('level');
       },
     });
     $('v-obuna').hidden = false;
@@ -1833,8 +1877,12 @@ a{color:var(--coral-t)}
   }
   function obunaGate() {
     const shut = (obShut(S.child) || (S.obStart && S.ob)) && S.tab !== 'staff';
+    const onWay = shut && way() && startPlan(S.child) && !S.ob && !wayTried();
+    document.body.classList.toggle('way', way() && (startPlan(S.child) || !!S.obStart || online(S.child)));
     $('app').hidden = shut;
     $('tabs').hidden = shut && !S.data.role;
+    if (onWay) { showWay(); return true; }
+    if (S.way) { S.way.stop(); S.way = null; } $('v-way').hidden = true;
     if (shut) { if (S.ob === null || S.ob === undefined) closeAllSheets(); if (!S.ob) obunaWindow(null); else $('v-obuna').hidden = false; } else if (!S.obPrepay) { $('v-obuna').hidden = true; if (S.ob) { S.ob.stop(); S.ob = null; } }
     return shut;
   }
@@ -1906,6 +1954,7 @@ a{color:var(--coral-t)}
       return;
     }
     S.data = d;
+    if (d.way) try { await yolReady(); } catch (e) { d.way = null; } // without it: the window and the home as they were
     const saved = store.get('sa_child', '');
     S.child = d.children.find((c) => c.id === saved) || d.children.find((c) => c.open) || d.children[0] || null;
     $('loading').remove();
@@ -1969,6 +2018,7 @@ const plans = [Q.has('held') ? { id: 'oy', days: 30, som: 201000, then: 300000, 
       staff: [{ telegram_id: 11, name: 'Zarina ustoz', username: 'zarina_t', status: 'active', role: 'teacher' }, { telegram_id: 12, name: 'Akmal', username: null, status: 'pending', role: 'teacher' }],
     };
     if (MOCK_AS === 'start') { m.kids = []; m.bookings = []; m.start = { som: 99000, days: 30, free: !Q.has('nofilm') }; }
+    if (Q.has('way') && ['start', 'online'].includes(MOCK_AS)) { const d = new Date(now + 5 * H), sat = (6 - d.getUTCDay() + 7) % 7, at = (n) => iso(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + n, 10, 30)); m.way = { seats: [{ starts_at: at(sat || 7), seats: 8, free: 7 }, { starts_at: at((sat || 7) + 1), seats: 8, free: 8 }] }; }
     if (MOCK_AS === 'online') { Object.assign(kid, { points: 10, streak: 0, rank: null, month_points: 10, access_until: iso(now + 29.6 * 24 * H), online_until: iso(now + 29.6 * 24 * H) }); m.bookings = []; }
     const fresh = ['guest', 'new', 'start'].includes(MOCK_AS);
     const rc = (no, amount, method, purpose, at) => ({ no, code: 'ABCDEFGH23', url: 'https://platform770uz-dev.github.io/yba-kvitansiya/v.html?c=ABCDEFGH23', paid_at: at, payer: 'Dilnoza Karimova', child: 'Ali', purpose, amount, method, footer: 'Bu toʻlov kvitansiyasi. Davlat soliq xizmatining fiskal cheki emas.' });
@@ -2015,13 +2065,14 @@ const plans = [Q.has('held') ? { id: 'oy', days: 30, som: 201000, then: 300000, 
         if (action === 'obuna_undo') Object.assign(M.ob[0], { open: false, until: null, last: null });
         return ok({ people: M.ob, settings: { enabled: true, free_until: '2027-01-06T00:00:00+05:00', defer_days: 5, plans: [{ id: 'oy', days: 30, som: 600000 }] } });
       }
-      case 'state': return ok({ me: { id: 1, name: 'Dilnoza Karimova', first: 'Dilnoza', phone: M.phone }, role: M.role, children: M.kids, bookings: M.bookings, referral: M.kids.length ? { code: 'JBQGW3', link: 'https://t.me/SuperIntellektBot?start=r_JBQGW3', invited: 2, paid: 1, coins: 500, friend_discount: 20000 } : null, money: { balance: M.balance }, unread: M.notices.filter((n) => !n.read_at).length, pending: M.pending, card: M.card, price: 99000, center: M.settings.center, prices: M.settings.prices, start: M.kids.length ? null : M.start || null, start_free: !!(M.start && M.start.free), operator: 'example', bot: 'SuperIntellektBot', levels: [0, 150, 350, 600, 900], level_names: SKILLS.map((s) => s[1]), coin_som: 100, discount_max_pct: 10, month_cap: 60000, now: nowIso });
+      case 'state': return ok({ me: { id: 1, name: 'Dilnoza Karimova', first: 'Dilnoza', phone: M.phone }, role: M.role, way: M.way || null, children: M.kids, bookings: M.bookings, referral: M.kids.length ? { code: 'JBQGW3', link: 'https://t.me/SuperIntellektBot?start=r_JBQGW3', invited: 2, paid: 1, coins: 500, friend_discount: 20000 } : null, money: { balance: M.balance }, unread: M.notices.filter((n) => !n.read_at).length, pending: M.pending, card: M.card, price: 99000, center: M.settings.center, prices: M.settings.prices, start: M.kids.length ? null : M.start || null, start_free: !!(M.start && M.start.free), operator: 'example', bot: 'SuperIntellektBot', levels: [0, 150, 350, 600, 900], level_names: SKILLS.map((s) => s[1]), coin_som: 100, discount_max_pct: 10, month_cap: 60000, now: nowIso });
       case 'onboard': {
         if (!String(b.child_name || '').trim() || !b.age) fail('child');
         const id = `c${M.kids.length + 1}`;
         M.kids.push({ id, name: String(b.child_name).trim(), age: b.age, bear: 'Super Ayiq', status: 'new', open: false, access_until: null, points: 0, level: 1, level_name: 'Gapiradi', next: 150, prev: 0, streak: 0, dz_today: null, month_points: 0, b2b_points: 300, coins: 0, coins_som: 0, discount: 0, rank: null, league: 'week', obuna: M.start ? { phase: 'closed', open: false, fresh: true, had: false, until: null, operator: 'example', plans: [{ id: 'start', days: 30, som: 99000, start: true }] } : undefined });
         return ok({ child: id });
       }
+      case 'way_step': case 'way_items': return ok({});
       case 'contact': M.phone = true; return ok({ phone: true });
       case 'redeem': if (String(b.code || '').length !== 6) fail('code'); return ok({ redeemed: true });
       case 'slots': if (M.start || online(kid)) return ok({ slots: weekend().map((at, i) => ({ id: `w${i}`, starts_at: at, duration_min: 60, free: 8 - i * 2, title: 'Kamera oldida birinchi qadam' })) });

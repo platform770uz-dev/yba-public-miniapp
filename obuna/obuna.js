@@ -219,7 +219,8 @@ void main(){vec2 q=V.xy+p*V.zw;
     const el = o.el, plans = ((o.state && o.state.plans) || []).slice(), first = plans[0] || {};
     const v = { plan: first.id, view: 'pay', then: 'pay', name: '', age: 0, busy: false, wait: false, err: '', url: '', until: o.state && o.state.until };
     const pick = () => { const l = (o.state && o.state.plans) || []; plans.length = 0; plans.push(...l); if (!plans.some((p) => p.id === v.plan)) v.plan = (plans[0] || {}).id; };
-    const art = scene({ img: o.img, haptic: o.haptic });
+    const W = o.way || null; // the way of a new family (../yol/yol.js) draws the top and the words of its window itself
+    const art = W ? { el: document.createElement('i'), set() {}, stop: W.stop } : scene({ img: o.img, haptic: o.haptic });
     let mode = '';
     const setMode = (m) => { if (m !== mode) { mode = m; art.set(m); } };
     let timer = 0, dead = false, asking = false, since = 0;
@@ -228,9 +229,10 @@ void main(){vec2 q=V.xy+p*V.zw;
     const stop = () => { if (dead) return; dead = true; art.stop(); clearTimeout(timer); document.removeEventListener('visibilitychange', seen); if (live === stop) live = null; };
     live = stop;
 
-    const pic = () => `<div class="ob-pic"><i class="art"></i>
+    const kidRow = () => (o.kids && o.kids.length > 1 && v.view !== 'done' ? `<div class="ob-kids">${o.kids.map((k) => `<button type="button" data-kid="${esc(k.id)}" class="${k.name === o.child ? 'on' : ''}">${esc(k.name)}</button>`).join('')}</div>` : '');
+    const pic = () => (W ? `<div style="position:relative">${W.top(v.view === 'done')}${kidRow()}</div>` : `<div class="ob-pic"><i class="art"></i>
       ${o.kids && o.kids.length > 1 && v.view !== 'done' ? `<div class="ob-kids">${o.kids.map((k) => `<button type="button" data-kid="${esc(k.id)}" class="${k.name === o.child ? 'on' : ''}">${esc(k.name)}</button>`).join('')}</div>` : ''}
-      ${o.onClose && v.view !== 'done' ? `<button type="button" class="ob-x" data-a="close" aria-label="Yopish">${I.x}</button>` : ''}</div>`;
+      ${o.onClose && v.view !== 'done' ? `<button type="button" class="ob-x" data-a="close" aria-label="Yopish">${I.x}</button>` : ''}</div>`);
     const waitBox = () => (v.wait ? `<div class="ob-wait" role="status"><b>Toʻlov kutilmoqda</b><span class="ob-note">Payme toʻlovni tasdiqlashi bilan ilova oʻzi ochiladi.</span><button type="button" class="li" data-a="check" style="background:#fff">Toʻladim, tekshirish</button></div>` : '');
     const errBox = () => (v.err ? `<p class="ob-err" role="alert">${esc(v.err)}</p>` : '');
 
@@ -239,6 +241,7 @@ void main(){vec2 q=V.xy+p*V.zw;
     const op = () => ((o.state || {}).operator ? '<button type="button" class="op" data-a="operator">Savol bormi? <u>Operatorga yozing</u></button>' : '');
     // «Onlayn oy»: one price, what it gives, three ways to pay
     function startView() {
+      if (W) return `${pic()}<div class="ob-b">${W.start({ som: plan().som, days: plan().days, ways: ways(), err: errBox(), wait: waitBox(), film: !!o.film, op: !!(o.state || {}).operator, member: !!o.member })}</div>`;
       return `${pic()}<div class="ob-b"><h1>${plan().days} kun onlayn va 1 ta demo dars</h1>
         <ul class="ob-li">${LIST.map((x) => `<li><i>${I.tick}</i>${esc(x)}</li>`).join('')}</ul>
         <div class="ob-sum"><span>${o.child ? `${esc(o.child)} uchun` : 'Bir martalik toʻlov'}</span><b>${sum(plan().som)} <small>soʻm</small></b></div>
@@ -280,12 +283,13 @@ void main(){vec2 q=V.xy+p*V.zw;
         <button type="button" class="li" data-a="copy">Toʻlov havolasini nusxalash</button><button type="button" class="go" data-a="pay">Shu telefonda toʻlash</button></div>`;
     }
     const doneView = () => { const st = o.state || {}, d = st.deferred; return `${pic()}<div class="ob-b"><div><h1>${d ? `${st.defer_days || daysLeft(st)} kunga ochildi` : 'Rahmat, hammasi ochildi!'}</h1><p class="s" style="margin-top:8px">${d ? `${esc(lastDay(v.until))} kuni oxirigacha oyni toʻliq toʻlang: ${sum(plan().som)} soʻm. Muhlat bir marta beriladi va oy ichiga kiradi.` : `${esc(o.child || '')}: ${esc(lastDay(v.until))} kuni oxirigacha ochiq.${st.start ? ' Endi demo dars kunini tanlang.' : ''}`}</p></div>
-        ${st.start ? '<button type="button" class="go" data-a="demo">Demo dars kunini tanlash</button><button type="button" class="li" data-a="start">Ilovani ochish</button>' : '<button type="button" class="go" data-a="start">Boshlash</button>'}</div>`; };
+        ${st.start && W ? W.done : st.start ? '<button type="button" class="go" data-a="demo">Demo dars kunini tanlash</button><button type="button" class="li" data-a="start">Ilovani ochish</button>' : '<button type="button" class="go" data-a="start">Boshlash</button>'}</div>`; };
     function draw() {
       const top = el.querySelector('.ob');
-      el.innerHTML = `<div class="ob${plan().start || (o.state || {}).start ? ' st' : ''}">${v.view === 'who' ? whoView() : v.view === 'qr' ? qrView() : v.view === 'done' ? doneView() : payView()}</div>`;
+      el.innerHTML = `<div class="ob${plan().start || (o.state || {}).start ? ' st' : ''}${W ? ` ${W.cls}` : ''}">${v.view === 'who' ? whoView() : v.view === 'qr' ? qrView() : v.view === 'done' ? doneView() : payView()}</div>`;
       const slot = el.querySelector('.art'); if (slot) { slot.replaceWith(art.el); setMode(v.view === 'done' ? ((o.state || {}).deferred ? 'low' : 'full') : (o.state || {}).phase === 'closed' ? 'empty' : 'low'); }
       if (v.view === 'qr' && v.url) drawQr();
+      if (W) W.after(el);
       return top;
     }
     function drawQr() {
@@ -343,7 +347,8 @@ void main(){vec2 q=V.xy+p*V.zw;
       if (a === 'who') { if (await signUp()) await goPay(v.then); }
       if (a === 'film') { buzz('light'); o.film(); }
       if (a === 'member') { buzz('light'); o.member(); }
-      if (a === 'demo') { stop(); if (o.onOpened) o.onOpened(o.state, 'demo'); }
+      if (a === 'demo' || a === 'level') { stop(); if (o.onOpened) o.onOpened(o.state, a); }
+      if (a === 'retry') { buzz('light'); stop(); o.retry(); }
       if (a === 'operator') {
         const text = `Assalomu alaykum! ${o.child || 'Farzandim'} uchun toʻlov boʻyicha savolim bor.`, url = `https://t.me/${encodeURIComponent(o.state.operator)}?text=${encodeURIComponent(text)}`;
         const tg = window.Telegram && window.Telegram.WebApp; buzz('light');

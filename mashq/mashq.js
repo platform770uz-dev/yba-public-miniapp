@@ -81,6 +81,9 @@ h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.15;font-weight:800;text-wrap:balance}
 details{border-top:1px solid var(--ln);padding:12px 0}summary{font-weight:700;cursor:pointer;min-height:28px}
 details .op{margin:10px 0}details .op button{min-height:70px;padding:6px}
 .toast{position:fixed;left:16px;right:16px;bottom:96px;max-width:440px;margin:0 auto;background:#111A2C;color:#fff;border-radius:14px;padding:12px 16px;text-align:center;z-index:30}
+:host(.way){background:#FFC24A;font-family:Golos,-apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif;--ink:#1C1D21;--or:#1C1D21;--p:#FFC24A;--soft:#fff;--mut:#5A4310}
+:host(.way) .head{background:#FFC24A}:host(.way) .head h1{font-size:24px;font-weight:850;letter-spacing:-.02em}:host(.way) .li.tw{border-radius:22px;padding:14px 15px;min-height:66px}:host(.way) .li b{font-weight:700}:host(.way) .chips .on{background:var(--ink)}
+:host(.way) .say{font-size:36px;font-weight:850;line-height:1.14;letter-spacing:-.022em;padding:8px 0}:host(.way) .say em{color:#C22A0E}:host(.way) .btn{min-height:60px;border-radius:20px;font-weight:750;font-size:18px}:host(.way) .btn.line{background:#fff}:host(.way) .tm{font-size:84px;font-weight:900;letter-spacing:-.04em}:host(.way) .stars .ic{width:78px;height:78px;color:rgba(28,29,33,.18)}:host(.way) .stars .on,:host(.way) .st .ic{color:var(--ink)}:host(.way) h2{font-size:27px;font-weight:850;letter-spacing:-.02em}:host(.way) .ss .ic{color:#E9DCC4}:host(.way) .ss .on{color:#F0A500}
 @media(max-width:350px){.say{font-size:28px}.op button{min-height:84px}.ana .em{font-size:32px}.ana i{font-size:20px}.qm{width:44px;height:44px}.grp i{font-size:24px}.grp{width:96px}.g3{grid-template-columns:repeat(3,54px)}}
 @media(max-height:620px){.vis{min-height:100px}.pic{height:120px}}
 @media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s ease-out}@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}}`;
@@ -227,7 +230,7 @@ details .op{margin:10px 0}details .op button{min-height:70px;padding:6px}
   /* ---------- open and close ---------- */
   function open(o) {
     O = o || {}; S = read(O.child); stack = [[O.view === 'iq' ? 'iq' : 'tw']];
-    host = document.createElement('div'); host.setAttribute('role', 'dialog'); host.setAttribute('aria-label', O.view === 'iq' ? 'IQ test' : 'Tez aytish');
+    host = document.createElement('div'); host.setAttribute('role', 'dialog'); if (O.way) host.className = 'way'; host.setAttribute('aria-label', O.view === 'iq' ? 'IQ test' : 'Tez aytish');
     root = host.attachShadow({ mode: 'open' });
     root.innerHTML = `<style>${CSS}</style><div id="m"></div>`; app = $('#m');
     app.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const f = ACT[b.dataset.a]; if (f) { buzz('tap'); f(b.dataset.v); } });
