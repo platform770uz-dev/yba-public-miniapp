@@ -239,3 +239,14 @@ body.way .vl,body.way .vr{border-radius:24px}
 @media(prefers-reduced-motion:no-preference){.z-ask .z-boy .z-hop{animation-name:zsoft}@keyframes zsoft{0%{transform:scale(1.04,.94)}40%{transform:translateY(-3%) scale(.98,1.03)}75%{transform:scale(1.03,.97)}100%{transform:none}}}
 /* «.ob .s» of the payment window is a grey sentence; the stairs keep their own colours */
 .z-st .s.z1,.z-st .s.z3,.z-st .s.z4,.z-st .s.z5{color:#fff}.z-st .s.z2{color:var(--ink)}
+
+/* the five minutes of math: ten stars, the rule of the day, the number keys */
+.z-slots.ten{gap:clamp(1px,.7vw,3px)}.z-slots.ten svg{width:clamp(18px,5.8vw,24px);height:clamp(18px,5.8vw,24px);stroke-width:2.4}
+.z-top .tn{flex:1;text-align:center;font-weight:800;font-size:18px}
+.z .z-rule{justify-content:flex-start}.z .z-rule .z-vis{min-height:clamp(120px,22vh,200px)!important}.z .z-rule .z-why{margin:0;font-size:18px;line-height:1.35;background:none;color:inherit;padding:0 4px;font-weight:600}.z .z-rule .z-ink{margin-top:auto}
+.z .z-lvb{min-height:44px;font-weight:600;font-size:15px;line-height:1.25;color:inherit;text-decoration:underline;text-underline-offset:4px;text-align:center}
+.z .z-lvs.z-opt.w button{min-height:clamp(62px,11vh,84px);justify-content:flex-start;gap:14px;text-align:left;padding:8px 14px}.z-lvs i{width:44px;height:44px;flex:none;border-radius:14px;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:22px}.z-lvs b{display:block;font-size:18px;line-height:1.15;font-weight:800}.z-lvs small{display:block;font-size:14px;font-weight:500;margin-top:3px}
+.z-pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.z .z-pad button{min-height:clamp(50px,8.4vh,72px);border-radius:18px;background:#fff;color:var(--ink);font-weight:800;font-size:28px;display:flex;align-items:center;justify-content:center;touch-action:manipulation}.z .z-pad button:active{transform:scale(.95)}.z .z-pad .go{background:var(--ink);color:#fff}.z-pad svg{width:28px;height:28px}
+.z .z-vis .qm.fl{display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:1.7em;height:1.5em;padding:0 .3em;border-radius:.35em;white-space:nowrap}.z .z-vis .qm.fl.on{border-style:solid;color:var(--ink)}.z .z-vis .qm.fl.v{background:var(--g);color:#fff;border-color:var(--ink)}.z .z-vis .qm.fl s{opacity:.45;font-weight:600;margin-right:.25em}
+.z-say.ls{font-size:18px;line-height:1.25}
+.fr{display:inline-grid;text-align:center;line-height:1.05;vertical-align:middle}.fr b{padding:0 .18em}.fr b+b{border-top:.09em solid currentColor;margin-top:.06em;padding-top:.06em}.z .z-opt .n .fr{font-size:.78em}.z .z-opt .n.sm{font-size:clamp(20px,3.6vh,28px)}

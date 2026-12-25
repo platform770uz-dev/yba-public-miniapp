@@ -324,7 +324,7 @@ a{color:var(--coral-t)}
 <nav class="tabs" id="tabs" hidden><div id="tabRow"></div></nav>
 <div class="toast" id="toast"></div>
 
-<script src="../obuna/obuna.js?v=13"></script>
+<script src="../obuna/obuna.js?v=14"></script>
 <script>
 (() => {
   'use strict';
@@ -335,7 +335,7 @@ a{color:var(--coral-t)}
   const MOCK_AS = Q.get('mock') || '';
   const API = 'https://uzivivmrixstxjvzkksz.supabase.co/functions/v1/sik-lite/api/';
   const TRAINER = '../tez-aytish/';
-  const MASHQ = '../mashq/mashq.js?v=2', YOL = '../yol/yol.js?v=4';
+  const MASHQ = '../mashq/mashq.js?v=2', YOL = '../yol/yol.js?v=5';
   const QR_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
 
   const $ = (id) => document.getElementById(id);
@@ -617,7 +617,7 @@ a{color:var(--coral-t)}
   function renderTop() {
     const d = S.data, name = first(d.me.name) || 'Ota-ona';
     $('ava').textContent = (name[0] || 'S').toUpperCase();
-    $('hello').textContent = `Salom, ${name}`;
+    $('hello').textContent = uni() && window.innerWidth < 360 ? name : `Salom, ${name}`;
     const st = statusOf(S.child), pill = $('statusPill');
     pill.hidden = !st;
     if (st) { pill.textContent = st.text; pill.className = `pill ${st.cls}`; }
@@ -736,7 +736,7 @@ a{color:var(--coral-t)}
   }
   function renderLessons() {
     const open = lessonsMine().filter((l) => ['now', 'test', 'done'].includes(lessonState(l))), big = lessonNext() || open[open.length - 1];
-    $('v-lessons').innerHTML = `<p class="h2">Video darslik</p><p class="muted" style="margin:-8px 0 2px">Bahodir bilan bloger bo‘lamiz: 1 daqiqa video va qisqa test</p>` + lessonsMine().map((l) => {
+    $('v-lessons').innerHTML = (uni() ? window.Yagona.head('Video darslar', 'Bahodir bilan bloger bo‘lamiz: 1 daqiqa video va qisqa test', 2) : `<p class="h2">Video darslik</p><p class="muted" style="margin:-8px 0 2px">Bahodir bilan bloger bo‘lamiz: 1 daqiqa video va qisqa test</p>`) + lessonsMine().map((l) => {
       const st = lessonState(l), pct = DARS.get(l.n)[1];
       if (l === big) {
         const tag = { now: l.free ? ['ok', 'Hamma uchun ochiq'] : ['coral', 'Yangi dars'], test: ['warn', pct ? `Test ${pct}% · kerak ${PASS}%` : 'Test qoldi'], done: ['ok', `Ko‘rildi · test ${pct}%`] }[st];
@@ -802,7 +802,8 @@ a{color:var(--coral-t)}
     v.classList.add('w'); headColor('#ffffff');
     const ask = () => {
       const i = marks.length, [text, right] = list[i];
-      v.innerHTML = `${vpHead('Test', `${l.n}-dars · ${i + 1}-savol, jami ${list.length} ta`)}<div class="qz"><div class="qp">${list.map((_, k) => `<i class="${k < i ? (marks[k] ? 'ok' : 'no') : k === i ? 'on' : ''}"></i>`).join('')}</div><h3>${esc(text)}</h3>${mix(list[i].slice(1)).map((o) => `<button class="qo" type="button">${esc(o)}</button>`).join('')}</div>`;
+      if (uni()) v.innerHTML = window.Yagona.quiz({ i, of: list.length, marks, q: text, n: l.n, a: mix(list[i].slice(1)) });
+      else v.innerHTML = `${vpHead('Test', `${l.n}-dars · ${i + 1}-savol, jami ${list.length} ta`)}<div class="qz"><div class="qp">${list.map((_, k) => `<i class="${k < i ? (marks[k] ? 'ok' : 'no') : k === i ? 'on' : ''}"></i>`).join('')}</div><h3>${esc(text)}</h3>${mix(list[i].slice(1)).map((o) => `<button class="qo" type="button">${esc(o)}</button>`).join('')}</div>`;
       const btns = Array.from(v.querySelectorAll('.qo'));
       btns.forEach((b) => b.addEventListener('click', () => {
         const ok = b.textContent === right;
@@ -816,7 +817,9 @@ a{color:var(--coral-t)}
       const pct = Math.round(marks.filter(Boolean).length / marks.length * 100), ok = pct >= PASS, next = LESSONS.find((x) => x.n === l.n + 1);
       DARS.put(l.n, pct);
       const best = DARS.get(l.n)[1];
-      v.innerHTML = `${vpHead('Natija', `${l.n}-dars testi`)}<div class="qz"><div class="ring" style="background:conic-gradient(${ok ? 'var(--ok)' : 'var(--coral)'} ${pct}%,var(--line) 0)"><b>${pct}%</b></div>
+      if (uni()) v.innerHTML = window.Yagona.result({ ok, right: marks.filter(Boolean).length, of: marks.length, task: ok ? l.task : '', list: list.map((q) => q[0]), marks,
+        h: pct === 100 ? 'Barakalla! Hammasi to‘g‘ri' : ok ? 'Zo‘r! Videoni yaxshi tushunding' : 'Yana bir urinib ko‘r!', p: ok ? (next && next.src ? `${next.n}-dars ochildi.` : next ? `${next.n}-dars tez orada chiqadi.` : 'Hamma darslar tugadi.') : `Kerak: ${Math.ceil(marks.length * PASS / 100)} ta to‘g‘ri javob.` });
+      else v.innerHTML = `${vpHead('Natija', `${l.n}-dars testi`)}<div class="qz"><div class="ring" style="background:conic-gradient(${ok ? 'var(--ok)' : 'var(--coral)'} ${pct}%,var(--line) 0)"><b>${pct}%</b></div>
         <div class="res" role="status"><h2>${pct === 100 ? 'Barakalla! Hammasi to‘g‘ri' : ok ? 'Zo‘r! Videoni yaxshi tushunding' : 'Yana bir urinib ko‘r!'}</h2><p>${ok ? (next && next.src ? `${next.n}-dars ochildi` : next ? `${next.n}-dars tez orada chiqadi` : 'Hamma darslar tugadi') : best >= PASS ? `Eng yaxshi natijang: ${best}%` : `Videoni ${pct}% tushunding, kerak: ${PASS}%`}</p></div>
         ${ok && l.task ? `<div class="task"><span class="pl">${ic('cam', 22)}</span><span><b>Endi navbat senga!</b>${esc(l.task)}</span></div>` : ''}
         <div class="list">${list.map((q, i) => `<div class="it"><span class="m1${marks[i] ? '' : ' no'}">${ic(marks[i] ? 'check' : 'close', 15)}</span><span>${esc(q[0])}</span></div>`).join('')}</div>
@@ -855,7 +858,11 @@ a{color:var(--coral-t)}
       dz = `<button class="dz" id="dzBtn" type="button"><span><b>${esc(c.name)} · bugungi vazifa</b><span class="s">1 tez aytish · 30 soniya · +5…8 ball</span></span><span class="mic">${ic('mic')}</span></button>`;
     }
     if (online(c)) { (way() ? renderWayHome : renderOnline)(c, dz); return; }
-    el.innerHTML = `${window.Obuna.strip(c.obuna)}
+    if (uni()) el.innerHTML = window.Yagona.home({ name: c.name, level: c.level, skills: SKILLS, need, strip: window.Obuna.strip(c.obuna), state: c.open && c.dz_today ? 'up' : 'sleep', mid: isNew ? trialFlowHtml(c) : '', body: isNew ? '' : lessonCard(c), math: c.open && mathOn() ? mathText(c) : '',
+      dz: !c.open ? { t: 'Super Ayiq uxlayapti', s: c.status === 'trial' ? (needsDay(c) ? 'Sinov darsi kunini tanlang' : 'Asosiy kursda davom etamiz') : (S.data.pending || []).length ? 'To‘lov tekshirilmoqda' : 'To‘lovdan keyin uyg‘onadi', icon: 'lock', lock: 1 }
+        : c.dz_today ? { t: `Bugun bajarildi, +${c.dz_today.points} ball`, s: c.dz_today.stars < 3 ? `${c.dz_today.stars} ta yulduz. Yana urinib ko‘ring` : '3 ta yulduz. Ertaga yangisi', icon: c.dz_today.stars < 3 ? 'mic' : 'ok' } : { t: 'Bugungi tez aytish', s: '30 soniya, 8 ballgacha', icon: 'mic' },
+      tiles: [['', 3, 'film', 'Video darslar', lessonNext() ? `${lessonNext().n}-darsni ko‘ring` : 'Hammasi ko‘rildi', 'data-tab-go="lessons"'], ['rating', 2, 'cup', 'Reyting', c.rank ? `Hozir ${c.rank}-o‘rin` : 'O‘rningizni ko‘ring'], ['b2b', 4, 'case', 'Buyurtmalar', `Bu oy ${c.month_points} / ${c.b2b_points} ball`], ['invite', 5, 'gift', 'Do‘st taklifi', `+${S.data.referral ? S.data.referral.coins : 500} tanga`]] });
+    else el.innerHTML = `${window.Obuna.strip(c.obuna)}
       <div class="lvl"><b>${esc(c.bear)} · ${c.level}-daraja</b><p>${esc(levelText(c))}</p>
         <div class="bar"><i style="width:${pct}%"></i></div>
         <p>${c.next ? `Keyingi darajagacha ${need} ball · ` : ''}jami ${c.points} ball</p></div>
@@ -876,8 +883,9 @@ a{color:var(--coral-t)}
       ${isNew ? '' : lessonCard(c)}`;
     bindTrialFlow();
     $('dzBtn').addEventListener('click', onDz);
-    $('walletCard').addEventListener('click', () => setTab('wallet'));
-    $('shopBtn').addEventListener('click', openShop);
+    if ($('mathBtn')) $('mathBtn').addEventListener('click', () => { haptic('light'); openYol('math'); });
+    if ($('walletCard')) $('walletCard').addEventListener('click', () => setTab('wallet'));
+    if ($('shopBtn')) $('shopBtn').addEventListener('click', openShop);
     el.querySelectorAll('[data-qa]').forEach((b) => b.addEventListener('click', () => ({ invite: openReferral, rating: openRating, b2b: openB2B, discount: openDiscount })[b.dataset.qa]()));
     const mainBtn = $('mainBtn');
     if (mainBtn) mainBtn.addEventListener('click', () => wantMain(mainBtn));
@@ -917,6 +925,14 @@ a{color:var(--coral-t)}
   // the script and its look together: a family that has seen the story opens the payment window straight away
   const yolReady = () => yolLoad || (yolLoad = Promise.all([['script', { src: YOL }], ['link', { rel: 'stylesheet', href: YOL.replace('.js', '.css') }]].map(([t, a]) => new Promise((ok, no) => {
     const x = Object.assign(document.createElement(t), a); x.onload = ok; x.onerror = () => { yolLoad = null; x.remove(); no(new Error('yol')); }; document.head.append(x); }))));
+  // «Yagona ko‘rinish» (S.data.look): one look for every screen (../yol/yagona.js); without it each screen is as before
+  const uni = () => !!(S.data && S.data.look && window.Yagona && document.body.classList.contains('uni'));
+  let uniLoad = null;
+  const uniReady = () => uniLoad || (uniLoad = yolReady().then(() => Promise.all([['script', { src: YOL.replace('yol.js', 'yagona.js') }], ['link', { rel: 'stylesheet', href: YOL.replace('yol.js', 'yagona.css') }]].map(([t, a]) => new Promise((ok, no) => {
+    const x = Object.assign(document.createElement(t), a); x.onload = ok; x.onerror = () => { x.remove(); no(new Error('look')); }; document.head.append(x); })))).then(() => window.Yagona.on()).catch((e) => { uniLoad = null; throw e; }));
+  // five minutes of math a day (../mashq/hisob.js): in the look for everyone, and wherever the server says so
+  const mathOn = () => !!(window.Yol && window.Yol.math && S.data && (S.data.math || S.data.look));
+  const mathText = (c) => { const m = window.Yol.math(c.id, c.age); if (m.done) return `Bugun bajarildi: 10 tadan ${m.r}`; if (m.topic) return `${m.d + 1}-kun: ${m.topic.n}`; if (!S.mathAsked) { S.mathAsked = true; window.Yol.mathReady().then(() => renderHome()).catch(() => {}); } return 'Har kuni 5 daqiqa'; };
   const REEL = { src: '../yol/rils.mp4', img: '../yol/rils.webp' };
   const wayStep = (s) => { S.waySteps = S.waySteps || {}; if (S.waySteps[s]) return; S.waySteps[s] = 1; api('way_step', { step: s }).catch(() => {}); };
   const kidId = () => (S.child ? S.child.id : 'g');
@@ -932,11 +948,11 @@ a{color:var(--coral-t)}
       onStart: () => openYol('free') });
   }
   async function openYol(kind, group) {
-    if (kind !== 'free') try { await yolReady(); await window.Yol.ready(); } catch (e) { // the story starts inside the tap: a sound needs it
+    if (kind !== 'free') try { await yolReady(); await (kind === 'math' ? window.Yol.mathReady() : window.Yol.ready()); } catch (e) { // the story starts inside the tap: a sound needs it
       toast('Yuklanmadi. Internetni tekshirib, qayta urinib ko‘ring.'); return; }
     if (S.sheets.some((x) => x.back)) return;
     const items = [], keep = (el) => { el.back = () => false; el.stop = () => { m.stop(); if (items.length) api('way_items', { items: items.splice(0) }).catch(() => {}); if (S.child) renderHome(); }; };
-    const m = window.Yol.play({ kind, child: kidId(), group: group || wayGroup(), haptic, onStep: wayStep, onItems: (q, ok) => items.push([q.id, q.lv, ok ? 1 : 0]), onPay: wayOffer, onDone: wayOffer, onClose: () => closeSheet(),
+    const m = window.Yol.play({ kind, child: kidId(), age: S.child ? S.child.age : 0, group: group || wayGroup(), haptic, onStep: wayStep, onItems: (q, ok) => items.push([q.id, q.lv, ok ? 1 : 0]), onPay: wayOffer, onDone: wayOffer, onClose: () => closeSheet(),
       onSwap: (el) => { const old = S.sheets.findIndex((x) => x.stop && x.classList.contains('z-lay')); keep(el); if (old >= 0) S.sheets[old] = el; else S.sheets.push(el); } });
     keep(m.el); S.sheets.push(m.el); syncBack();
   }
@@ -944,10 +960,10 @@ a{color:var(--coral-t)}
     const el = $('homeBody'), t = mashqRead(c.id), tw = Object.values(t.tw).filter(Boolean).length, l = lessonNext(), b = bookingOf(c), day = needsDay(c), L = b && b.lesson;
     const done = LESSONS.filter((x) => x.src && lessonState(x) === 'done').length;
     el.innerHTML = window.Yol.home({ child: c.id, name: c.name, film: l ? (lessonState(l) === 'test' ? 'Test qoldi' : `${l.n}-darsni ko‘ring`) : `${done} ta dars tugadi`, tw: tw ? `${tw} / 20 ta aytildi` : '20 ta, ustoz ovozi bilan',
-      dz: c.dz_today ? `Bugun bajarildi, +${c.dz_today.points} ball` : '1 ta tez aytish, +8 ballgacha', off: day ? 'Kunini tanlang' : L && Date.parse(L.starts_at) > Date.now() ? fmtWhen(L.starts_at) : 'Kurs haqida' })
+      dz: c.dz_today ? `Bugun bajarildi, +${c.dz_today.points} ball` : '1 ta tez aytish, +8 ballgacha', math: mathOn() ? mathText(c) : '', off: day ? 'Kunini tanlang' : L && Date.parse(L.starts_at) > Date.now() ? fmtWhen(L.starts_at) : 'Kurs haqida' })
       + lessonCard(c) + `<div class="qa"><button type="button" data-qa="rating"><i>${ic('trophy')}</i>Reyting</button><button type="button" data-qa="invite"><i>${ic('invite')}</i>Taklif</button></div>`;
     if (S.wayUn) S.wayUn(); S.wayUn = window.Yol.blink(el);
-    el.querySelectorAll('[data-door]').forEach((x) => x.addEventListener('click', () => { haptic('light'); ({ test: () => openYol('level'), day: () => openYol('day'), lessons: () => setTab('lessons'), tw: () => openMashq('tw'), dz: onDz, off: openOffline })[x.dataset.door](); }));
+    el.querySelectorAll('[data-door]').forEach((x) => x.addEventListener('click', () => { haptic('light'); ({ test: () => openYol('level'), day: () => openYol('day'), math: () => openYol('math'), lessons: () => setTab('lessons'), tw: () => openMashq('tw'), dz: onDz, off: openOffline })[x.dataset.door](); }));
     el.querySelectorAll('[data-qa]').forEach((x) => x.addEventListener('click', () => ({ invite: openReferral, rating: openRating })[x.dataset.qa]()));
     bindLesson();
     if (!S.mashqAsked) { S.mashqAsked = true; setTimeout(() => { mashqReady().catch(() => {}); window.Yol.ready().catch(() => {}); }, 1200); window.Yol.sync(c.id, () => renderHome()); }
@@ -1225,7 +1241,7 @@ a{color:var(--coral-t)}
     if (!r) { body.innerHTML = '<p class="empty">Reyting yuklanmadi.</p>'; return; }
     body.innerHTML = `
       <p class="muted">${r.league === 'month' ? `O‘quvchilar oy bo‘yi ball yig‘adi. 1-o‘rin — ${sum(r.prize)} so‘m sovrin.` : 'Sinov ishtirokchilari — shu hafta yig‘ilgan ballar.'}</p>
-      <div class="list">${r.top.length ? r.top.map((x) => `<div class="it ${x.me ? 'me' : ''}"><div class="t"><b>${x.place}. ${esc(x.name)}${x.me ? ' (siz)' : ''}</b></div><span class="v">${x.points} ball</span></div>`).join('') : '<p class="empty">Hali hech kim ball yig‘magan — birinchi bo‘ling!</p>'}</div>
+      ${uni() && r.top.length ? window.Yagona.podium(r.top) : ''}<div class="list">${uni() && r.top.length ? r.top.slice(3).map(window.Yagona.row).join('') : r.top.length ? r.top.map((x) => `<div class="it ${x.me ? 'me' : ''}"><div class="t"><b>${x.place}. ${esc(x.name)}${x.me ? ' (siz)' : ''}</b></div><span class="v">${x.points} ball</span></div>`).join('') : '<p class="empty">Hali hech kim ball yig‘magan — birinchi bo‘ling!</p>'}</div>
       ${r.me && r.me.place > 10 ? `<div class="it me"><div class="t"><b>${r.me.place}. ${esc(c.name)} (siz)</b></div><span class="v">${r.me.points} ball</span></div>` : ''}`;
   }
   function openB2B() {
@@ -1276,12 +1292,12 @@ a{color:var(--coral-t)}
     const max = d.month_cap || Math.round((d.prices.course_price * (d.discount_max_pct || 10)) / 100);
     const bal = d.money ? d.money.balance : 0;
     v.innerHTML = `
-      <div class="row"><h1 class="h2">Hamyon</h1>${d.children.length > 1 ? `<span class="pill gray">${esc(c.name)}</span>` : ''}</div>
+      ${uni() ? `<h1 class="h2">Hamyon</h1>${window.Yagona.money({ bal, pay: canPay(c), name: c.name, coins: c.coins, som: c.coins_som, rate: d.coin_som || 100 })}` : `<div class="row"><h1 class="h2">Hamyon</h1>${d.children.length > 1 ? `<span class="pill gray">${esc(c.name)}</span>` : ''}</div>
       <div class="card"><small>Balans · o‘qish uchun oldindan to‘lov</small><strong class="${bal < 0 ? 'neg' : ''}">${bal < 0 ? '−' : ''}${sum(Math.abs(bal))} so‘m</strong>
-        <div class="row"><small>${bal < 0 ? 'Qarz: to‘lov kerak' : 'O‘qish oylari shu balansdan yechiladi'}</small>${canPay(c) ? '<button type="button" id="topUp">Payme orqali to‘lash</button>' : ''}</div></div>
+        <div class="row"><small>${bal < 0 ? 'Qarz: to‘lov kerak' : 'O‘qish oylari shu balansdan yechiladi'}</small>${canPay(c) ? '<button type="button" id="topUp">Payme orqali to‘lash</button>' : ''}</div></div>`}
       ${(d.pending || []).length ? `<div class="box soft">${d.pending.map((x) => `<div class="row"><p style="margin:0;color:var(--ink2)">${x.method === 'cash' ? '💵 Naqd to‘lov kutilmoqda' : '⏳ Chek tekshirilmoqda'}: <b>${sum(x.amount)} so‘m</b></p>${x.method === 'cash' ? `<button class="btn sm line" type="button" data-pc="${esc(x.id)}">Bekor qilish</button>` : ''}</div>`).join('')}${d.pending.some((x) => x.method === 'cash') ? '<p>Naqd pulni markazda administratorga topshiring — u tasdiqlagach balansga tushadi.</p>' : ''}</div>` : ''}
-      <div class="coinc"><div><small>Tanga · ${esc(c.name)}</small><strong>${sum(c.coins)} tanga</strong><small>≈ ${sum(c.coins_som)} so‘m · 1 tanga = ${d.coin_som || 100} so‘m</small></div>
-        ${c.coins > 0 ? '<button class="btn sm coral" type="button" id="c2m">Balansga</button>' : `<button class="shop" type="button" id="shopBtn2" style="width:64px;height:64px">${ic('bag', 20)}Do‘kon</button>`}</div>
+      ${uni() ? '' : `<div class="coinc"><div><small>Tanga · ${esc(c.name)}</small><strong>${sum(c.coins)} tanga</strong><small>≈ ${sum(c.coins_som)} so‘m · 1 tanga = ${d.coin_som || 100} so‘m</small></div>
+        ${c.coins > 0 ? '<button class="btn sm coral" type="button" id="c2m">Balansga</button>' : `<button class="shop" type="button" id="shopBtn2" style="width:64px;height:64px">${ic('bag', 20)}Do‘kon</button>`}</div>`}
       <div class="box"><div class="row"><h3>Hisob tarixi</h3><span class="muted">so‘m</span></div><div class="list" id="mlist">${spinner}</div></div>
       <div class="box"><h3>Tanga qanday yig‘iladi</h3>
         <p>💼 B2B buyurtmalar — mahalliy bizneslar uchun video (oyiga ${c.b2b_points} ball va ustoz tavsiyasi bilan)</p>
@@ -1336,8 +1352,8 @@ a{color:var(--coral-t)}
     const v = $('v-profile'), d = S.data;
     const role = d.role;
     v.innerHTML = `
-      <h1 class="h2">Profil</h1>
-      <div class="box"><div class="row"><div class="hi"><div class="ava">${esc((first(d.me.name)[0] || 'S').toUpperCase())}</div><span>${esc(d.me.name || '')}</span></div>${role ? `<span class="tag coral">${role === 'owner' ? 'Egasi' : role === 'admin' ? 'Administrator' : 'Ustoz'}</span>` : ''}</div></div>
+      ${uni() ? window.Yagona.head(esc(d.me.name || 'Profil'), role ? (role === 'owner' ? 'Egasi' : role === 'admin' ? 'Administrator' : 'Ustoz') : 'Ota-ona', 'wave') : `<h1 class="h2">Profil</h1>
+      <div class="box"><div class="row"><div class="hi"><div class="ava">${esc((first(d.me.name)[0] || 'S').toUpperCase())}</div><span>${esc(d.me.name || '')}</span></div>${role ? `<span class="tag coral">${role === 'owner' ? 'Egasi' : role === 'admin' ? 'Administrator' : 'Ustoz'}</span>` : ''}</div></div>`}
       <div class="box"><h3>Farzandlar</h3><div class="list">${d.children.length ? d.children.map((c) => { const s = statusOf(c); return `<div class="it"><div class="t"><b>${esc(c.name)}, ${c.age} yosh</b><small>${esc(c.bear)} · ${c.level}-daraja · ${c.points} ball · ${esc(s.text)}</small></div><button class="btn sm light" type="button" data-rename="${esc(c.id)}">Ayiq ismi</button></div>`; }).join('') : '<p class="empty">Hali farzand qo‘shilmagan</p>'}</div>
         <button class="btn line" type="button" data-close="1">➕ Yana bir farzandni botda yozish</button></div>
       ${d.bookings.length ? `<div class="box"><h3>Sinov darslari</h3><div class="list">${d.bookings.map((b) => `<div class="it"><div class="t"><b>${esc(b.child)}${b.lesson ? ` — ${esc(fmtWhen(b.lesson.starts_at))}` : ''}</b><small>№${esc(b.code)} · ${esc(({ pending_payment: 'to‘lov kutilmoqda', check_sent: 'chek tekshirilmoqda', paid: 'to‘langan', attended: 'darsga keldi', no_show: 'darsga kelmadi', converted: 'asosiy kursda', expired: 'bron muddati o‘tdi' })[b.status] || b.status)}${b.can_move ? ' · ko‘chirish mumkin (botda /menu)' : ''}</small></div></div>`).join('')}</div></div>` : ''}
@@ -1787,7 +1803,7 @@ a{color:var(--coral-t)}
           return { child: c.name, state: c.obuna };
         },
         film: S.data.start_free ? () => { if (way()) wayStep('film'); openLesson(1); } : null,
-        ...(way() ? { way: window.Yol.pay({ child: c ? c.id : 'g', seats: S.data.way.seats, film: 'dars/1.jpg' }), retry: () => { S.ob = null; S.wayPay = false; S.wayAgain = true; obunaGate(); window.scrollTo(0, 0); } } : {}),
+        ...(way() ? { way: window.Yol.pay({ math: mathOn(), child: c ? c.id : 'g', seats: S.data.way.seats, film: 'dars/1.jpg' }), retry: () => { S.ob = null; S.wayPay = false; S.wayAgain = true; obunaGate(); window.scrollTo(0, 0); } } : {}),
         member: c ? null : memberSheet,
       } : {}),
       kids: S.data.children.map((k) => ({ id: k.id, name: k.name })),
@@ -1893,6 +1909,7 @@ a{color:var(--coral-t)}
       return;
     }
     S.data = d;
+    if (d.look) try { await uniReady(); } catch (e) { d.look = 0; }
     if (d.way) try { await yolReady(); } catch (e) { d.way = null; } // without it: the window and the home as they were
     const saved = store.get('sa_child', '');
     S.child = d.children.find((c) => c.id === saved) || d.children.find((c) => c.open) || d.children[0] || null;
@@ -1942,7 +1959,7 @@ const plans = [Q.has('held') ? { id: 'oy', days: 30, som: 201000, then: 300000, 
       Object.assign(kid, { status: 'student', access_until: null, open: !shut, obuna: { phase: MOCK_AS, open: !shut, had: true, until: iso(now + (shut ? -5 : 47) * H), operator: 'example', defer_days: 5, deferred: /defer/.test(location.search), plans } });
     }
     if (MOCK_AS === 'fresh') Object.assign(kid, { status: 'new', open: false, access_until: null, points: 0, month_points: 0, streak: 0, rank: null, obuna: { phase: 'closed', open: false, fresh: true, had: false, until: null, operator: 'example', defer_days: 5, plans: [Q.has('first') ? { id: 'oy', days: 30, som: 300000, then: 600000, to: '2027-01-01T00:00:00+05:00' } : { id: 'oy', days: 30, som: 600000 }] } });
-    if (MOCK_AS === 'student') Object.assign(kid, { status: 'student', access_until: null, points: 412, level: 3, level_name: 'Video oladi', next: 600, prev: 350, month_points: 236, coins: 650, coins_som: 65000, discount: 60000, rank: 4, league: 'month' });
+    if (MOCK_AS === 'student') Object.assign(kid, { status: 'student', access_until: null, points: 412, level: 3, level_name: 'Video oladi', next: 600, prev: 350, month_points: 236, coins: 650, coins_som: 65000, discount: 60000, rank: 2, league: 'month' });
     const booking = { code: 'K7M2Q', child: 'Ali', child_id: 'c1', status: MOCK_AS === 'expired' ? 'attended' : 'paid', hold_until: null, access_until: kid.access_until, lesson: { starts_at: iso(MOCK_AS === 'expired' ? past - 48 * H : lessonAt), duration_min: 45 }, can_move: MOCK_AS !== 'expired', want_main: false, report: MOCK_AS === 'expired' ? { ratings: { nutq: 4, kamera: 3, matematika: 5 }, comment: 'Tez aytishni zo‘r aytdi' } : null, offer: { course: 600000, pct: 20, season: 'Qorbo‘ron', after: 480000, credit: MOCK_AS === 'expired' ? 0 : 99000, final: 381000, until: MOCK_AS === 'expired' ? null : kid.access_until } };
     const m = {
       kids: ['guest', 'new'].includes(MOCK_AS) ? [] : [kid],
@@ -2004,7 +2021,7 @@ const plans = [Q.has('held') ? { id: 'oy', days: 30, som: 201000, then: 300000, 
         if (action === 'obuna_undo') Object.assign(M.ob[0], { open: false, until: null, last: null });
         return ok({ people: M.ob, settings: { enabled: true, free_until: '2027-01-06T00:00:00+05:00', defer_days: 5, plans: [{ id: 'oy', days: 30, som: 600000 }] } });
       }
-      case 'state': return ok({ me: { id: 1, name: 'Dilnoza Karimova', first: 'Dilnoza', phone: M.phone }, role: M.role, way: M.way || null, children: M.kids, bookings: M.bookings, referral: M.kids.length ? { code: 'JBQGW3', link: 'https://t.me/SuperIntellektBot?start=r_JBQGW3', invited: 2, paid: 1, coins: 500, friend_discount: 20000 } : null, money: { balance: M.balance }, unread: M.notices.filter((n) => !n.read_at).length, pending: M.pending, card: null, pay_start: M.role ? null : { som: 99000, days: 30 }, price: 99000, center: M.settings.center, prices: M.settings.prices, start: M.kids.length ? null : M.start || null, start_free: !!(M.start && M.start.free), operator: 'example', bot: 'SuperIntellektBot', levels: [0, 150, 350, 600, 900], level_names: SKILLS.map((s) => s[1]), coin_som: 100, discount_max_pct: 10, month_cap: 60000, now: nowIso });
+      case 'state': return ok({ look: Q.has('look') ? 1 : 0, me: { id: 1, name: 'Dilnoza Karimova', first: 'Dilnoza', phone: M.phone }, role: M.role, way: M.way || null, children: M.kids, bookings: M.bookings, referral: M.kids.length ? { code: 'JBQGW3', link: 'https://t.me/SuperIntellektBot?start=r_JBQGW3', invited: 2, paid: 1, coins: 500, friend_discount: 20000 } : null, money: { balance: M.balance }, unread: M.notices.filter((n) => !n.read_at).length, pending: M.pending, card: null, pay_start: M.role ? null : { som: 99000, days: 30 }, price: 99000, center: M.settings.center, prices: M.settings.prices, start: M.kids.length ? null : M.start || null, start_free: !!(M.start && M.start.free), operator: 'example', bot: 'SuperIntellektBot', levels: [0, 150, 350, 600, 900], level_names: SKILLS.map((s) => s[1]), coin_som: 100, discount_max_pct: 10, month_cap: 60000, now: nowIso });
       case 'onboard': {
         if (!String(b.child_name || '').trim() || !b.age) fail('child');
         const id = `c${M.kids.length + 1}`;
@@ -2065,7 +2082,7 @@ const plans = [Q.has('held') ? { id: 'oy', days: 30, som: 201000, then: 300000, 
       case 'month_charge': { const f = M.families[0]; if (!(Number(b.amount) >= 1000)) fail('amount'); f.balance -= Number(b.amount); return ok({ balance: f.balance }); }
       case 'money_adjust': { const f = M.families.find((x) => x.parent_id === b.parent) || M.families[0]; const a = Number(b.amount); if (!a) fail('amount'); f.balance += b.kind === 'refund' ? -Math.abs(a) : a; return ok({ balance: f.balance }); }
       case 'history': return ok({ items: M.history });
-      case 'rating': return ok({ league: kid.league, prize: kid.league === 'month' ? 100000 : 0, me: { place: 2, points: kid.points }, top: [{ place: 1, name: 'Madina', points: 236, me: false }, { place: 2, name: 'Ali', points: kid.points, me: true }, { place: 3, name: 'Jasur', points: 61, me: false }] });
+      case 'rating': return ok({ league: kid.league, prize: kid.league === 'month' ? 100000 : 0, ...((l) => ({ me: { place: l.findIndex((x) => x.me) + 1, points: kid.month_points }, top: l.map((x, i) => ({ place: i + 1, ...x })) }))([['Madina', 341], ['Jasur', 198], ['Lola', 164], ['Sardor', 61]].map(([name, points]) => ({ name, points, me: false })).concat({ name: kid.name, points: kid.month_points, me: true }).sort((a, b) => b.points - a.points)) });
       case 'bear_name': kid.bear = String(b.name || '').trim() || kid.bear; return ok({ bear: kid.bear });
       case 'want_main': M.bookings.forEach((x) => { if (x.code === b.code) x.want_main = true; }); return ok({ want_main: true });
       case 'lessons': return ok({ lessons: M.lessons, teachers: [{ telegram_id: 11, name: 'Zarina ustoz', username: 'zarina_t', role: 'teacher' }] });
