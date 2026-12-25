@@ -108,9 +108,9 @@
   };
   // Payme's own logo file, unaltered, from Payme's own site. Until it has loaded, or if it never does, the button keeps the word.
   const LOGO = 'https://payme.uz/logo/payme-blue.svg';
-  let logoOk = false;
-  const pm = () => (logoOk ? `<span class="pm"><img src="${LOGO}" width="83" height="28" alt="Payme"></span>` : '<span class="pmw">Payme</span>');
-  if (typeof Image !== 'undefined') { const i = new Image(); i.onload = () => { logoOk = i.naturalWidth > 0; if (logoOk) document.querySelectorAll('.ob .pmw').forEach((x) => { x.outerHTML = pm(); }); }; i.src = LOGO; }
+  let logoOk = false, logoPic = null; // kept, so that every redraw has it at once
+  const pm = () => (logoOk ? `<span class="pm"><img src="${LOGO}" width="83" height="28" decoding="sync" alt="Payme"></span>` : '<span class="pmw">Payme</span>');
+  if (typeof Image !== 'undefined') { const i = logoPic = new Image(); i.onload = () => { logoOk = i.naturalWidth > 0; if (logoOk) document.querySelectorAll('.ob .pmw').forEach((x) => { x.outerHTML = pm(); }); }; i.src = LOGO; }
   const IMG = { base: 'base.webp', wave: 'wave.webp', giggle: 'giggle.webp', jar: 'jar-empty.webp', jarLow: 'jar-low.webp', jarFull: 'jar-full.webp', fish: 'fish.webp' };
   const img = (base) => Object.fromEntries(Object.entries(IMG).map(([k, f]) => [k, base + f]));
 
