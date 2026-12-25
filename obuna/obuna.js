@@ -90,6 +90,7 @@
 .ob.st .ob-pic{height:clamp(150px,27vh,240px)}
 .ob-li{list-style:none;margin:0;padding:0;display:grid;gap:7px}.ob-li li{display:flex;gap:10px;font-size:15px;line-height:1.35}.ob-li i{flex:none;width:20px;height:20px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin-top:1px}
 .ob-sum{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:12px}.ob-sum b{font-size:30px;font-weight:750;line-height:1.1;white-space:nowrap}.ob-sum b small{font-size:16px;font-weight:600}.ob-sum span{color:var(--sub);font-size:15px}
+.ob .lk,.ob.st .op{display:block;width:100%}
 .ob .lk{border:0;background:none;min-height:44px;padding:8px 0;font-size:15px;font-weight:650;color:#0B4F7D;text-align:left}
 .ob-f{display:grid;gap:6px;font-size:14px;color:var(--sub)}.ob-f input{font:inherit;font-size:17px;color:var(--ink);width:100%;min-height:52px;border:1px solid #C7C7CC;border-radius:16px;padding:10px 14px;background:#fff}
 .ob-ag{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.ob-ag button{min-height:46px;border:0;border-radius:14px;background:var(--soft);font-weight:650;font-size:16px;color:var(--ink)}.ob-ag button.on{background:var(--ink);color:#fff}
