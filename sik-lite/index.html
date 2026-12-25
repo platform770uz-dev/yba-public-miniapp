@@ -7,7 +7,7 @@
 <title>Super Ayiq</title>
 <!-- Super Intellekt Kids: the parents' Mini App in @SuperIntellektBot. API: sik-lite (project zamonaviy-kasblar).
      Local preview on made-up data: ?mock, ?mock=guest, ?mock=expired, ?mock=student, ?mock=staff, ?mock=teacher.
-     Paid access («Obuna», ../obuna/obuna.js): ?mock=closed, ?mock=ending.
+     Paid access («Obuna», ../obuna/obuna.js): ?mock=closed, ?mock=ending, ?mock=fresh (has only signed up).
      Video lessons: the films and covers are in dars/; ?mock&seen=1 = lesson 1 is already passed. -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -308,7 +308,7 @@ a{color:var(--coral-t)}
 <nav class="tabs" id="tabs" hidden><div id="tabRow"></div></nav>
 <div class="toast" id="toast"></div>
 
-<script src="../obuna/obuna.js?v=3"></script>
+<script src="../obuna/obuna.js?v=4"></script>
 <script>
 (() => {
   'use strict';
@@ -1686,7 +1686,14 @@ a{color:var(--coral-t)}
 
   // ---------- «Obuna»: a student whose paid time is over sees only the payment window; staff keep «Boshqaruv» ----------
   const OB_IMG = window.Obuna.img('../obuna/img/');
-  const obShut = (c) => !!(c && c.obuna && c.obuna.open === false);
+  // A child who has only signed up (obuna.fresh) sees the same window; «Avval sinov darsi» in it leads on to the trial lesson.
+  const obShut = (c) => !!(c && c.obuna && c.obuna.open === false && !(c.obuna.fresh && S.obTrial));
+  function toTrial() {
+    S.obTrial = true; S.ob = null; $('v-obuna').hidden = true;
+    setTab('home'); renderAll(); wakeOrSleep(false);
+    const ph = $('phoneBtn');
+    if (S.data.me.phone) openSlots(null); else if (ph) ph.scrollIntoView({ block: 'center' });
+  }
   function obunaWindow(onClose) {
     const c = S.child;
     S.ob = window.Obuna.show({
@@ -1695,6 +1702,7 @@ a{color:var(--coral-t)}
       check: async () => (await api('obuna_state', { child: c.id })).obuna,
       kids: S.data.children.map((k) => ({ id: k.id, name: k.name })),
       onKid: (id) => { S.child = S.data.children.find((k) => k.id === id) || S.child; store.set('sa_child', S.child.id); $('v-obuna').hidden = true; S.ob = null; renderAll(); wakeOrSleep(false); },
+      trial: { som: S.data.price, open: toTrial },
       onClose, onOpened: () => { $('v-obuna').hidden = true; S.ob = null; $('app').hidden = false; refresh(); },
     });
     $('v-obuna').hidden = false;
@@ -1787,6 +1795,7 @@ a{color:var(--coral-t)}
       try { history.replaceState(null, '', location.pathname + (rest.toString() ? `?${rest}` : '') + location.hash); } catch (e) {}
     }
     S.tab = ['lessons', 'wallet', 'profile', 'staff'].includes(go) ? go : d.role && !d.children.length ? 'staff' : 'home';
+    if (go === 'book') S.obTrial = true;
     renderAll(); setTab(S.tab);
     DARS.sync(() => { if (S.child) renderHome(); if (S.tab === 'lessons') renderLessons(); });
     // «📅 Kunni tanlash» in a bot message opens the lesson days at once.
@@ -1820,11 +1829,12 @@ a{color:var(--coral-t)}
 const plans = [{ id: 'oy', days: 30, som: 600000 }], shut = MOCK_AS === 'closed';
       Object.assign(kid, { status: 'student', access_until: null, open: !shut, obuna: { phase: MOCK_AS, open: !shut, had: true, until: iso(now + (shut ? -5 : 47) * H), operator: 'example', defer_days: 5, deferred: /defer/.test(location.search), plans } });
     }
+    if (MOCK_AS === 'fresh') Object.assign(kid, { status: 'new', open: false, access_until: null, points: 0, month_points: 0, streak: 0, rank: null, obuna: { phase: 'closed', open: false, fresh: true, had: false, until: null, operator: 'example', defer_days: 5, plans: [{ id: 'oy', days: 30, som: 600000 }] } });
     if (MOCK_AS === 'student') Object.assign(kid, { status: 'student', access_until: null, points: 412, level: 3, level_name: 'Video oladi', next: 600, prev: 350, month_points: 236, coins: 650, coins_som: 65000, discount: 60000, rank: 4, league: 'month' });
     const booking = { code: 'K7M2Q', child: 'Ali', child_id: 'c1', status: MOCK_AS === 'expired' ? 'attended' : 'paid', hold_until: null, access_until: kid.access_until, lesson: { starts_at: iso(MOCK_AS === 'expired' ? past - 48 * H : lessonAt), duration_min: 45 }, can_move: MOCK_AS !== 'expired', want_main: false, report: MOCK_AS === 'expired' ? { ratings: { nutq: 4, kamera: 3, matematika: 5 }, comment: 'Tez aytishni zo‘r aytdi' } : null, offer: { course: 600000, pct: 20, season: 'Qorbo‘ron', after: 480000, credit: MOCK_AS === 'expired' ? 0 : 99000, final: 381000, until: MOCK_AS === 'expired' ? null : kid.access_until } };
     const m = {
       kids: ['guest', 'new'].includes(MOCK_AS) ? [] : [kid],
-      bookings: ['guest', 'new', 'student', 'paid', 'paidslept'].includes(MOCK_AS) ? [] : [booking],
+      bookings: ['guest', 'new', 'fresh', 'student', 'paid', 'paidslept'].includes(MOCK_AS) ? [] : [booking],
       role,
       history: [{ type: 'ball', kind: 'dz', amount: 8, note: 'Tez aytish 3⭐', at: iso(now - 20 * H) }, { type: 'ball', kind: 'dz', amount: 7, note: 'Tez aytish 2⭐', at: iso(now - 44 * H) }, { type: 'ball', kind: 'welcome', amount: 10, note: 'Xush kelibsiz', at: iso(now - 46 * H) }].concat(MOCK_AS === 'student' ? [{ type: 'tanga', kind: 'order', amount: 650, note: '«Gulzor» kafesi uchun video', at: iso(now - 5 * 24 * H) }] : []),
       lessons: [{ id: 'l1', starts_at: iso(lessonAt), duration_min: 45, seats: 15, title: 'Ochiq sinov darsi', teacher_id: null, status: 'open', booked: 6, paid: 4, came: 0 }, { id: 'l2', starts_at: iso(now - 10 * 60000), duration_min: 45, seats: 15, title: 'Ochiq sinov darsi', teacher_id: 1, status: 'open', booked: 3, paid: 3, came: 1 }],

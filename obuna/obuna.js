@@ -1,7 +1,7 @@
 /* «Obuna»: the payment window of the children's Mini Apps (SUPER AYIQ). One file and the folder img/, no build, used by
    ../sik-lite/ and ../tez-aytish/; another bot can load it as it is. It knows nothing about the servers: the page hands
    it functions.
-     Obuna.show({ el, child, state, order, check, openLink, img, kids, onKid, onClose, onOpened, haptic })
+     Obuna.show({ el, child, state, order, check, openLink, img, kids, onKid, trial, onClose, onOpened, haptic })
        el        the element it fills; everything in it is replaced
        child     the child's name; state = what the server says: { phase, open, until, had, deferred, operator, plans: [{
                  id, days, som }] }; deferred: the operator has let the family pay some days later
@@ -10,6 +10,7 @@
        openLink  (url, 'pay' | 'card' | 'operator')
        img       Obuna.img('../obuna/img/')           the pictures: the bear, the money jar, the fish
        kids      [{ id, name, open }] and onKid(id)   the other children of the family, when there are several
+       trial     { som, open() }: for a child who has only signed up (state.fresh), the way to the trial lesson
        onClose   the window can be left (paying in advance); without it the window is the whole app
      Obuna.strip(state)  the line shown above the app in the last days ('' when there is nothing to say)
      Obuna.staff({ el, data, owner, defer, grant, undo, confirm })  the operator's list: a deferral or opening by hand
@@ -218,7 +219,7 @@ void main(){vec2 q=V.xy+p*V.zw;
       const st = o.state || {}, name = esc(o.child || 'Farzandingiz');
       const price = `${sum(plan().som)} soʻm`, left = st.until ? daysLeft(st) : 0;
       const title = st.deferred && st.open && st.until ? `Muhlat tugashiga ${left} kun` : st.phase === 'closed' ? 'Super Ayiq baliq kutyapti' : st.phase === 'ending' ? `${daysLeft(st)} kun qoldi` : 'Oldindan toʻlash';
-      const lead = st.deferred ? (st.open ? `${esc(lastDay(st.until))} kuni oxirigacha ochiq. Shungacha oyni toʻliq toʻlang: ${price}. Muhlat kunlari oy ichiga kiradi.` : `${name} uchun berilgan muhlat tugadi. Oy toʻliq toʻlansa, hammasi shu zahoti ochiladi.`) : st.phase === 'closed'
+      const lead = st.fresh ? `${name} uchun bir oy toʻlansa, Super Ayiq va Tez aytish shu zahoti ochiladi.` : st.deferred ? (st.open ? `${esc(lastDay(st.until))} kuni oxirigacha ochiq. Shungacha oyni toʻliq toʻlang: ${price}. Muhlat kunlari oy ichiga kiradi.` : `${name} uchun berilgan muhlat tugadi. Oy toʻliq toʻlansa, hammasi shu zahoti ochiladi.`) : st.phase === 'closed'
         ? `${st.had ? `${name}ning oʻqish vaqti tugadi.` : `${name}ning bepul vaqti tugadi.`} Toʻlov qilinsa, hammasi shu zahoti ochiladi. Ballar saqlangan.`
         : `Hozir ${esc(lastDay(st.until || st.free_until))} kuni oxirigacha ochiq. Yangi kunlar shundan keyin qoʻshiladi.`;
       return `${pic()}<div class="ob-b">
@@ -229,6 +230,7 @@ void main(){vec2 q=V.xy+p*V.zw;
         <div class="ob-w"><button type="button" data-a="qr">${I.qr}QR kod</button><button type="button" data-a="card">${I.card}Karta bilan</button></div>
         ${errBox()}${waitBox()}
         <p class="ob-note">Payme ilovasi boʻlmasa, «Karta bilan»ni bosing: Uzcard yoki Humo raqami Payme sahifasida yoziladi.</p>
+        ${st.fresh && o.trial ? `<button type="button" class="li" data-a="trial">Avval sinov darsi: ${sum(o.trial.som)} soʻm</button>` : ''}
         ${st.operator ? '<button type="button" class="op" data-a="operator">Savol bormi? <u>Operatorga yozing</u></button>' : ''}</div>`;
     }
     function qrView() {
@@ -297,6 +299,7 @@ void main(){vec2 q=V.xy+p*V.zw;
       if (a === 'copy') { try { await navigator.clipboard.writeText(v.url); b.textContent = 'Nusxalandi'; } catch (x) { v.err = 'Nusxalab boʻlmadi.'; draw(); } }
       if (a === 'check') { b.disabled = true; ask(true); }
       if (a === 'close') { stop(); o.onClose(); }
+      if (a === 'trial') { buzz('light'); stop(); o.trial.open(); }
       if (a === 'start') { stop(); if (o.onOpened) o.onOpened(o.state); }
     };
     draw();
@@ -317,7 +320,7 @@ void main(){vec2 q=V.xy+p*V.zw;
     const WHY = { defer_used: 'Bu oilaga muhlat berilgan. Endi faqat toʻliq toʻlov.', paid: 'Bu oilaning toʻlovi bor, muhlat kerak emas.' };
     function draw() {
       const s = d.settings, off = busy ? 'disabled' : '';
-      o.el.innerHTML = `<div class="obs"><p><small>${s.enabled ? `Bepul muddat: ${esc(lastDay(s.free_until))} oxirigacha. Payme toʻlovi oʻzi ochadi.` : 'Obuna hali yoqilmagan: hammaga ochiq.'}</small></p>
+      o.el.innerHTML = `<div class="obs"><p><small>${s.enabled ? `Bepul muddat${s.free_rule === 'listed' ? ' (faqat tanlanganlarga)' : ''}: ${esc(lastDay(s.free_until))} oxirigacha. Payme toʻlovi oʻzi ochadi.` : 'Obuna hali yoqilmagan: hammaga ochiq.'}</small></p>
       ${d.people.map((p, i) => `<div class="p"><div class="h"><div><b>${esc(p.name)}</b><small>${p.last ? `${p.last.days} kun · ${SRC[p.last.source] || ''}${p.last.amount ? ` · ${sum(p.last.amount)} soʻm` : ''}` : 'toʻlov yoʻq'}</small></div>
         <span class="t ${p.until && p.open && !p.deferred ? 'ok' : p.open ? '' : 'no'}">${p.deferred && p.open ? `muhlat, ${esc(lastDay(p.until))} gacha` : p.until && p.open ? `${esc(lastDay(p.until))} gacha` : p.open ? 'bepul muddat' : 'yopiq'}</span></div>
         ${at === i ? `<div class="f">
