@@ -11,7 +11,7 @@
    Progress stays on the phone and in the parent's Telegram cloud. A step is our own order of difficulty, not an IQ figure. */
 (() => {
   'use strict';
-  const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, ''), V = '?v=3';
+  const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, ''), V = '?v=4';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sum = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
   const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
@@ -36,7 +36,7 @@
 
   /* ---------- the look and the tasks ---------- */
   let styled = null, tasks = null;
-  const style = () => styled || (styled = new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `${BASE}yol.css${V}`; l.onload = l.onerror = ok; document.head.append(l); setTimeout(ok, 4000); }));
+  const style = () => styled || (styled = new Promise((ok) => { if (document.querySelector('link[href*="yol.css"]')) return ok(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `${BASE}yol.css${V}`; l.onload = l.onerror = ok; document.head.append(l); setTimeout(ok, 4000); })); // the app puts it there itself, before the first screen
   const script = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('load')); }; document.head.append(s); });
   const ready = () => { style(); if (window.Bosqich) return Promise.resolve(); return tasks || (tasks = (window.IQ && window.IQ._h ? Promise.resolve() : script(`${BASE}../mashq/iq.js?v=2`)).then(() => script(`${BASE}../mashq/bosqich.js?v=2`)).catch((e) => { tasks = null; throw e; })); };
 

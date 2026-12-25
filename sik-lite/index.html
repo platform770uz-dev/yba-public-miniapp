@@ -335,7 +335,7 @@ a{color:var(--coral-t)}
   const MOCK_AS = Q.get('mock') || '';
   const API = 'https://uzivivmrixstxjvzkksz.supabase.co/functions/v1/sik-lite/api/';
   const TRAINER = '../tez-aytish/';
-  const MASHQ = '../mashq/mashq.js?v=2', YOL = '../yol/yol.js?v=3';
+  const MASHQ = '../mashq/mashq.js?v=2', YOL = '../yol/yol.js?v=4';
   const QR_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
 
   const $ = (id) => document.getElementById(id);
@@ -914,7 +914,9 @@ a{color:var(--coral-t)}
   // ---------- «Yo‘l» (S.data.way): the reel, the story of Bahodir, the payment; then the child's own step (../yol/yol.js) ----------
   const way = () => !!(S.data.way && window.Yol);
   let yolLoad = null;
-  const yolReady = () => (window.Yol ? Promise.resolve() : yolLoad || (yolLoad = new Promise((ok, no) => { const x = document.createElement('script'); x.src = YOL; x.onload = ok; x.onerror = () => { yolLoad = null; no(new Error('yol')); }; document.head.append(x); })));
+  // the script and its look together: a family that has seen the story opens the payment window straight away
+  const yolReady = () => yolLoad || (yolLoad = Promise.all([['script', { src: YOL }], ['link', { rel: 'stylesheet', href: YOL.replace('.js', '.css') }]].map(([t, a]) => new Promise((ok, no) => {
+    const x = Object.assign(document.createElement(t), a); x.onload = ok; x.onerror = () => { yolLoad = null; x.remove(); no(new Error('yol')); }; document.head.append(x); }))));
   const REEL = { src: '../yol/rils.mp4', img: '../yol/rils.webp' };
   const wayStep = (s) => { S.waySteps = S.waySteps || {}; if (S.waySteps[s]) return; S.waySteps[s] = 1; api('way_step', { step: s }).catch(() => {}); };
   const kidId = () => (S.child ? S.child.id : 'g');
