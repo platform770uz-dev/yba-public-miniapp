@@ -308,7 +308,7 @@ a{color:var(--coral-t)}
 <nav class="tabs" id="tabs" hidden><div id="tabRow"></div></nav>
 <div class="toast" id="toast"></div>
 
-<script src="../obuna/obuna.js?v=5"></script>
+<script src="../obuna/obuna.js?v=6"></script>
 <script>
 (() => {
   'use strict';
@@ -1826,7 +1826,7 @@ a{color:var(--coral-t)}
     if (MOCK_AS === 'expired') Object.assign(kid, { open: false, access_until: iso(now - 5 * H) });
     if (MOCK_AS === 'paid' || MOCK_AS === 'paidslept') Object.assign(kid, { points: 10, streak: 0, rank: null, month_points: 10, open: MOCK_AS === 'paid', access_until: iso(MOCK_AS === 'paid' ? now + 47 * H : now - 2 * H) });
     if (MOCK_AS === 'closed' || MOCK_AS === 'ending') {
-const plans = [{ id: 'oy', days: 30, som: 600000 }], shut = MOCK_AS === 'closed';
+const plans = [Q.has('held') ? { id: 'oy', days: 30, som: 201000, then: 300000, to: '2026-12-28T16:30:00+05:00', held: 99000 } : { id: 'oy', days: 30, som: 600000 }], shut = MOCK_AS === 'closed';
       Object.assign(kid, { status: 'student', access_until: null, open: !shut, obuna: { phase: MOCK_AS, open: !shut, had: true, until: iso(now + (shut ? -5 : 47) * H), operator: 'example', defer_days: 5, deferred: /defer/.test(location.search), plans } });
     }
     if (MOCK_AS === 'fresh') Object.assign(kid, { status: 'new', open: false, access_until: null, points: 0, month_points: 0, streak: 0, rank: null, obuna: { phase: 'closed', open: false, fresh: true, had: false, until: null, operator: 'example', defer_days: 5, plans: [Q.has('first') ? { id: 'oy', days: 30, som: 300000, then: 600000, to: '2027-01-01T00:00:00+05:00' } : { id: 'oy', days: 30, som: 600000 }] } });
