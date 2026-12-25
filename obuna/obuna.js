@@ -266,7 +266,7 @@ void main(){vec2 q=V.xy+p*V.zw;
       return `${pic()}<div class="ob-b">
         <div><h1>${title}</h1><p class="s" style="margin-top:8px">${lead}</p></div>
         <div class="ob-pl${plans.length < 2 ? ' one' : ''}" role="radiogroup" aria-label="Muddat">${plans.map((p) => `<button type="button" role="radio" aria-checked="${p.id === v.plan}" class="${p.id === v.plan ? 'on' : ''}" data-plan="${esc(p.id)}">
-          <span class="d">${p.then ? 'Birinchi oy' : `${p.days} kun`}</span><b>${sum(p.som)} <small>soʻm</small></b><span class="n">${p.then ? `${p.days} kun, ikkala bot. ${p.held ? `Sinovning ${sum(p.held)} soʻmi hisobda. ` : ''}${esc(lastDay(p.to))}gacha, keyin ${sum(p.then)} soʻm` : 'Ikkala bot ham ochiladi'}</span></button>`).join('')}</div>
+          <span class="d">${p.then ? 'Birinchi oy' : `${p.days} kun`}</span><b>${sum(p.som)} <small>soʻm</small></b><span class="n">${p.then ? `${p.days} kun, ikkala bot. ${p.held ? `Sinovning ${sum(p.held)} soʻmi hisobda. ` : ''}${p.to ? `${esc(lastDay(p.to))}gacha, keyin ${sum(p.then)} soʻm` : `Keyingi oylar ${sum(p.then)} soʻm`}` : 'Ikkala bot ham ochiladi'}</span></button>`).join('')}</div>
         ${ways()}
         ${errBox()}${waitBox()}
         ${st.fresh && o.trial ? `<button type="button" class="li" data-a="trial">Avval sinov darsi: ${sum(o.trial.som)} soʻm</button>` : ''}

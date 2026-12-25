@@ -324,7 +324,7 @@ a{color:var(--coral-t)}
 <nav class="tabs" id="tabs" hidden><div id="tabRow"></div></nav>
 <div class="toast" id="toast"></div>
 
-<script src="../obuna/obuna.js?v=12"></script>
+<script src="../obuna/obuna.js?v=13"></script>
 <script>
 (() => {
   'use strict';
@@ -1135,7 +1135,7 @@ a{color:var(--coral-t)}
     if (!b) return '<div class="box soft"><h3>Asosiy kurs</h3><p>Bloging, matematika va tez aytish — haftada 2 marta. Operatorimiz siz bilan bog‘lanadi; savol bo‘lsa, botga yozing.</p></div>';
     const o = b.offer || {};
     return `<div class="box soft"><h3>🎁 Asosiy kurs — oyiga 8 dars</h3>
-      <p>${o.pct ? `${sum(o.course)} → <b style="color:var(--ink)">${sum(o.after)} so‘m</b> (−${o.pct}%)` : `${sum(o.course)} so‘m`}${o.credit && o.until ? ` · sinov uchun to‘langan ${sum(o.credit)} so‘m hisobga olinadi → <b style="color:var(--ink)">1-oy ${sum(o.final)} so‘m</b>` : ''}</p>
+      <p>${o.pct ? `${sum(o.course)} → <b style="color:var(--ink)">${sum(o.after)} so‘m</b> (−${o.pct}%)` : `${sum(o.course)} so‘m`}${o.credit ? ` · sinov uchun to‘langan ${sum(o.credit)} so‘m hisobga olinadi → <b style="color:var(--ink)">1-oy ${sum(o.final)} so‘m</b>` : ''}</p>
       ${o.credit && o.until ? `<p>⏳ Taklif ${esc(fmtWhen(o.until))} gacha</p>` : ''}
       <button class="btn coral" type="button" id="mainBtn" data-code="${esc(b.code)}">Asosiy kursga yozilish</button></div>`;
   }
