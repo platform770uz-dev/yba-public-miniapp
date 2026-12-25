@@ -372,7 +372,8 @@ body.t-busy .teach-in{opacity:.55;pointer-events:none}
   </div>
 </section>
 <section class="teach hide" id="teach" aria-label="Oʻqituvchi rejimi"><div class="teach-in" id="teachIn"></div></section>
-<section class="prof hide" id="prof" aria-label="Profil"><div class="prof-in" id="profIn"></div></section>
+<section class="prof hide" id="obuna" style="z-index:7" aria-label="Toʻlov"></section>
+<section class="prof hide" id="prof" aria-label="Profil"><div id="obStrip" style="max-width:480px;margin:0 auto;padding:12px 16px 0" hidden></div><div class="prof-in" id="profIn"></div></section>
 <div class="sheet-wrap hide" id="sheetWrap">
   <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <div class="grab" aria-hidden="true"></div>
@@ -387,6 +388,7 @@ body.t-busy .teach-in{opacity:.55;pointer-events:none}
   </section>
 </div>
 <audio id="voice" playsinline preload="auto"></audio>
+<script src="../obuna/obuna.js?v=3"></script>
 <script>
 /* holo:begin */
 /* TezHolo: hologram kurash wrestler. Plain script, no dependencies.
@@ -2638,8 +2640,33 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
     prof.holo = null;
   }
   // back: where «Orqaga» returns to ('welcome', 'student', 'summary'); none in the family bot, where this is the only screen.
+  // «Obuna» (../obuna/obuna.js): the family bot's page of a child who is not paid for is only the payment window. The
+  // server refuses the rest anyway (402 obuna_closed); teachers never get here.
+  const obunaShut = (id) => { const k = family && prof.kids.find((x) => x.id === id); return !!(k && k.obuna && k.obuna.open === false); };
+  function openObuna(id, onClose) {
+    const kid = prof.kids.find((k) => k.id === id), box = $('obuna');
+    if (!kid) return;
+    dropHolo();
+    const hide = () => { box.classList.add('hide'); box.innerHTML = ''; };
+    const again = async () => { try { const me = await papi('me'); if (Array.isArray(me.kids) && me.kids.length) prof.kids = me.kids; } catch (e) { /* the server decides again on the next screen */ } };
+    window.Obuna.show({
+      el: box, child: kid.firstName, state: kid.obuna || {}, onClose: onClose && (() => { hide(); onClose(); }),
+      img: window.Obuna.img('../obuna/img/'),
+      openLink: (url) => { try { if (inTelegram && tg.openLink) { tg.openLink(url); return; } } catch (e) { /* the browser opens it */ } window.open(url, '_blank', 'noopener'); },
+      order: (plan) => papi('obuna', { studentId: id, plan }),
+      check: async () => (await papi('obuna', { studentId: id })).obuna,
+      kids: prof.kids.map((k) => ({ id: k.id, name: k.firstName })), onKid: (kidId) => { hide(); openProfile(kidId, {}); },
+      onOpened: async () => { await again(); hide(); openProfile(id, {}); },
+    });
+    box.classList.remove('hide'); box.scrollTop = 0;
+  }
+  $('obStrip').addEventListener('click', () => { const id = prof.id; openObuna(id, () => openProfile(id, {})); });
+
   async function openProfile(id, opts) {
     const o = opts || {};
+    if (obunaShut(id)) { $('prof').classList.add('hide'); return openObuna(id); }
+    const kidNow = family && prof.kids.find((k) => k.id === id), line = kidNow ? window.Obuna.strip(kidNow.obuna) : '';
+    $('obStrip').innerHTML = line; $('obStrip').hidden = !line;
     dropHolo();
     Object.assign(prof, { id, back: o.back || '', lessonKey: o.lessonKey || null, gain: o.gain || 'lesson', data: null, from: null, state: 'load', msg: '' });
     const show = () => { stopVoice(); $('prof').classList.remove('hide'); $('prof').scrollTop = 0; };
@@ -2667,6 +2694,7 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
       mountHolo();
     } catch (e) {
       if (prof.id !== id) return;
+      if (e.code === 'obuna_closed') { const k = prof.kids.find((x) => x.id === id); if (k) { k.obuna = (await papi('obuna', { studentId: id }).catch(() => ({}))).obuna || { open: false, phase: 'closed', plans: [] }; $('prof').classList.add('hide'); return openObuna(id); } }
       if (o.lessonKey) return closeProfile(); // the lesson's summary is still there
       prof.msg = pErr(e);
       prof.state = 'idle';
@@ -2932,6 +2960,11 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
   function mockProfile(action, b) {
     return new Promise((resolve, reject) => setTimeout(() => { try { resolve(mockProfileNow(action, b)); } catch (e) { reject(e); } }, 150));
   }
+  // ?mock=1&kc=1&obuna=closed or &obuna=ending
+  function mockObuna() {
+    const as = MOCKP.obPaid ? 'paid' : query.get('obuna');
+    return as ? { phase: as, open: as !== 'closed', had: true, until: new Date(Date.now() + { closed: -5, ending: 47, paid: 720 }[as] * 3600000).toISOString(), operator: 'example', plans: [{ id: 'oy', days: 30, som: 600000 }] } : null;
+  }
   function mockProfileNow(action, b) {
     const today = tday(Date.now()), season = `${today.slice(0, 7)}-01`;
     const all = MOCKT.groups.filter((g) => !g.archived).flatMap((g) => g.students.filter((s) => s.active).map((s) => ({ g, s })));
@@ -2950,7 +2983,8 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
     const find = (id) => all.find((x) => x.s.id === id) || mockFail('student_not_found');
     if (action === 'badgesOnly') return null;
     if (action === 'homework') { const x = find(b.studentId); return { ok: true, staff: !family, today, studentId: x.s.id, name: sname(x.s), firstName: x.s.firstName, group: x.g.name, ...mockHwOf(x) }; }
-    if (action === 'me') return { ok: true, role: MOCKT.role, via: 'mock', season, today, titles: P_TITLES, kids: family || query.has('kids') ? all.map(brief) : [] };
+    if (action === 'me') return { ok: true, role: MOCKT.role, via: 'mock', season, today, titles: P_TITLES, kids: (family || query.has('kids') ? all.map(brief) : []).map((k) => ({ ...k, obuna: mockObuna() })) };
+    if (action === 'obuna') { if (b.plan) { MOCKP.obAsk = 0; return { ok: true, url: 'https://example.org/namuna' }; } if (MOCKP.obAsk !== undefined && ++MOCKP.obAsk > 1) MOCKP.obPaid = true; return { ok: true, obuna: mockObuna() }; }
     if (action === 'group') {
       return { ok: true, groupId: b.groupId, season, today, titles: P_TITLES, students: all.filter((x) => x.g.id === b.groupId).map((x) => {
         const h = mockHwOf(x);
@@ -2999,6 +3033,7 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
   async function startHomework(id) {
     const sid = id || prof.id;
     if (!sid || state.recording || state.busy) return;
+    if (obunaShut(sid)) return openObuna(sid);
     const btn = $('profIn') && $('profIn').querySelector('[data-p="hw"]');
     if (btn) { btn.disabled = true; btn.textContent = 'Yuklanmoqda…'; }
     let d = null;

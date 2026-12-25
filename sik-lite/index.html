@@ -7,6 +7,7 @@
 <title>Super Ayiq</title>
 <!-- Super Intellekt Kids: the parents' Mini App in @SuperIntellektBot. API: sik-lite (project zamonaviy-kasblar).
      Local preview on made-up data: ?mock, ?mock=guest, ?mock=expired, ?mock=student, ?mock=staff, ?mock=teacher.
+     Paid access («Obuna», ../obuna/obuna.js): ?mock=closed, ?mock=ending.
      Video lessons: the films and covers are in dars/; ?mock&seen=1 = lesson 1 is already passed. -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -303,9 +304,11 @@ a{color:var(--coral-t)}
   <section class="view" id="v-staff"></section>
 </div>
 
+<div id="v-obuna" hidden></div>
 <nav class="tabs" id="tabs" hidden><div id="tabRow"></div></nav>
 <div class="toast" id="toast"></div>
 
+<script src="../obuna/obuna.js?v=3"></script>
 <script>
 (() => {
   'use strict';
@@ -411,6 +414,7 @@ a{color:var(--coral-t)}
     code: 'Bunday kod topilmadi.', code_used: 'Bu kod allaqachon ishlatilgan.', tries: 'Bugun juda ko‘p urinish. Ertaga qayta urinib ko‘ring.',
     not_student: 'Bu farzand hali o‘quvchi emas.', decided: 'Bu chek allaqachon ko‘rib chiqilgan.', payment: 'To‘lov topilmadi.', parent: 'Oila topilmadi.',
   };
+  Object.assign(ERR, { obuna: 'O‘qish muddati tugagan. To‘lovdan keyin ochiladi.', plan: 'Muddatni tanlang.', defer_used: 'Bu oilaga muhlat berilgan.', days: 'Kun 1 dan 90 gacha bo‘lsin.', som: 'Narx noto‘g‘ri.', pay_off: 'To‘lov hozircha yoqilmagan.' });
   const errText = (e) => ERR[e && e.code] || 'Xatolik yuz berdi. Qayta urinib ko‘ring.';
   async function api(action, body) {
     if (MOCK) { await new Promise((r) => setTimeout(r, 220)); return mockApi(action, body || {}); }
@@ -802,6 +806,7 @@ a{color:var(--coral-t)}
   }
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-play],[data-test]'); if (b) openLesson(Number(b.dataset.play || b.dataset.test), !!b.dataset.test); });
 
+  $('homeBody').addEventListener('click', (e) => { if (e.target.closest('[data-obuna]')) { haptic('light'); obunaPrepay(); } });
   function renderHome() {
     const c = S.child, el = $('homeBody');
     const streak = $('streak');
@@ -824,7 +829,7 @@ a{color:var(--coral-t)}
     } else {
       dz = `<button class="dz" id="dzBtn" type="button"><span><b>${esc(c.name)} · bugungi vazifa</b><span class="s">1 tez aytish · 30 soniya · +5…8 ball</span></span><span class="mic">${ic('mic')}</span></button>`;
     }
-    el.innerHTML = `
+    el.innerHTML = `${window.Obuna.strip(c.obuna)}
       <div class="lvl"><b>${esc(c.bear)} · ${c.level}-daraja</b><p>${esc(levelText(c))}</p>
         <div class="bar"><i style="width:${pct}%"></i></div>
         <p>${c.next ? `Keyingi darajagacha ${need} ball · ` : ''}jami ${c.points} ball</p></div>
@@ -1282,8 +1287,8 @@ a{color:var(--coral-t)}
   }
 
   // ---------- staff (Boshqaruv) ----------
-  const STAFF_TABS = { owner: ['lessons', 'payments', 'families', 'coins', 'rating', 'settings', 'people'], admin: ['lessons', 'payments', 'families', 'coins', 'rating'], teacher: ['lessons'] };
-  const STAFF_LABEL = { lessons: 'Darslar', payments: 'To‘lovlar', families: 'Oilalar', coins: 'Tangalar', rating: 'Reyting', settings: 'Sozlamalar', people: 'Xodimlar' };
+  const STAFF_TABS = { owner: ['lessons', 'payments', 'obuna', 'families', 'coins', 'rating', 'settings', 'people'], admin: ['lessons', 'payments', 'obuna', 'families', 'coins', 'rating'], teacher: ['lessons'] };
+  const STAFF_LABEL = { lessons: 'Darslar', payments: 'To‘lovlar', obuna: 'Obuna', families: 'Oilalar', coins: 'Tangalar', rating: 'Reyting', settings: 'Sozlamalar', people: 'Xodimlar' };
   function renderStaff() {
     const v = $('v-staff'), role = S.data.role;
     if (!role) { v.innerHTML = '<p class="empty">Bu bo‘lim faqat xodimlar uchun.</p>'; return; }
@@ -1297,7 +1302,7 @@ a{color:var(--coral-t)}
       <div id="staffBody" style="display:flex;flex-direction:column;gap:12px"></div>`;
     $('teacherBtn').addEventListener('click', () => { haptic('light'); location.href = MOCK ? `ustoz/?mock${role === 'owner' ? '=owner' : ''}` : 'ustoz/'; });
     v.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', () => { S.staffTab = b.dataset.st; haptic('light'); renderStaff(); }));
-    ({ lessons: staffLessons, payments: staffPayments, families: staffFamilies, coins: staffCoins, rating: staffRating, settings: staffSettings, people: staffPeople })[S.staffTab]($('staffBody'));
+    ({ lessons: staffLessons, payments: staffPayments, obuna: staffObuna, families: staffFamilies, coins: staffCoins, rating: staffRating, settings: staffSettings, people: staffPeople })[S.staffTab]($('staffBody'));
   }
 
   // Checks waiting for the owner, and the families' so'm balances: cash, the months of the course, refunds.
@@ -1679,6 +1684,42 @@ a{color:var(--coral-t)}
     load();
   }
 
+  // ---------- «Obuna»: a student whose paid time is over sees only the payment window; staff keep «Boshqaruv» ----------
+  const OB_IMG = window.Obuna.img('../obuna/img/');
+  const obShut = (c) => !!(c && c.obuna && c.obuna.open === false);
+  function obunaWindow(onClose) {
+    const c = S.child;
+    S.ob = window.Obuna.show({
+      el: $('v-obuna'), child: c.name, state: c.obuna, img: OB_IMG, haptic, openLink,
+      order: (plan) => api('obuna_order', { child: c.id, plan }),
+      check: async () => (await api('obuna_state', { child: c.id })).obuna,
+      kids: S.data.children.map((k) => ({ id: k.id, name: k.name })),
+      onKid: (id) => { S.child = S.data.children.find((k) => k.id === id) || S.child; store.set('sa_child', S.child.id); $('v-obuna').hidden = true; S.ob = null; renderAll(); wakeOrSleep(false); },
+      onClose, onOpened: () => { $('v-obuna').hidden = true; S.ob = null; $('app').hidden = false; refresh(); },
+    });
+    $('v-obuna').hidden = false;
+    window.scrollTo(0, 0);
+  }
+  function obunaGate() {
+    const shut = obShut(S.child) && S.tab !== 'staff';
+    $('app').hidden = shut;
+    $('tabs').hidden = shut && !S.data.role;
+    if (shut) { closeAllSheets(); if (!S.ob) obunaWindow(null); else $('v-obuna').hidden = false; } else if (!S.obPrepay) { $('v-obuna').hidden = true; if (S.ob) { S.ob.stop(); S.ob = null; } }
+    return shut;
+  }
+  function obunaPrepay() {
+    S.obPrepay = true; $('app').hidden = true; $('tabs').hidden = true;
+    const back = () => { S.obPrepay = false; S.ob = null; $('v-obuna').hidden = true; $('app').hidden = false; $('tabs').hidden = false; };
+    obunaWindow(back);
+  }
+  async function staffObuna(el) {
+    el.innerHTML = spinner;
+    const r = await busy(null, () => api('obuna_list'));
+    if (!r) { el.innerHTML = '<p class="empty">Yuklanmadi</p>'; return; }
+    const act = (name) => async (b) => { const x = await api(name, b); haptic('success'); return x; };
+    window.Obuna.staff({ el, data: r, owner: S.data.role === 'owner', confirm: confirmBox, defer: act('obuna_defer'), grant: act('obuna_grant'), undo: act('obuna_undo') });
+  }
+
   // ---------- tabs ----------
   function renderTabs() {
     const role = S.data.role;
@@ -1700,12 +1741,14 @@ a{color:var(--coral-t)}
     try { history.replaceState(null, '', location.pathname + location.search + (tab === 'home' ? '' : `#${tab}`)); } catch (e) {}
     window.scrollTo(0, 0);
     syncBack();
+    obunaGate();
   }
   function renderAll() {
     renderTop(); renderHome(); renderTabs();
     if (S.tab === 'lessons') renderLessons();
     if (S.tab === 'wallet') renderWallet();
     if (S.tab === 'profile') renderProfile();
+    if (!S.obPrepay) obunaGate();
   }
   async function refresh() {
     const d = await busy(null, () => api('state'));
@@ -1773,6 +1816,10 @@ a{color:var(--coral-t)}
     const kid = { id: 'c1', name: 'Ali', age: 9, bear: 'Super Ayiq', status: 'trial', open: true, access_until: iso(now + 44 * H), points: 118, level: 1, level_name: 'Gapiradi', next: 150, prev: 0, streak: 3, dz_today: null, month_points: 118, b2b_points: 300, coins: 0, coins_som: 0, discount: 0, rank: 2, league: 'week' };
     if (MOCK_AS === 'expired') Object.assign(kid, { open: false, access_until: iso(now - 5 * H) });
     if (MOCK_AS === 'paid' || MOCK_AS === 'paidslept') Object.assign(kid, { points: 10, streak: 0, rank: null, month_points: 10, open: MOCK_AS === 'paid', access_until: iso(MOCK_AS === 'paid' ? now + 47 * H : now - 2 * H) });
+    if (MOCK_AS === 'closed' || MOCK_AS === 'ending') {
+const plans = [{ id: 'oy', days: 30, som: 600000 }], shut = MOCK_AS === 'closed';
+      Object.assign(kid, { status: 'student', access_until: null, open: !shut, obuna: { phase: MOCK_AS, open: !shut, had: true, until: iso(now + (shut ? -5 : 47) * H), operator: 'example', defer_days: 5, deferred: /defer/.test(location.search), plans } });
+    }
     if (MOCK_AS === 'student') Object.assign(kid, { status: 'student', access_until: null, points: 412, level: 3, level_name: 'Video oladi', next: 600, prev: 350, month_points: 236, coins: 650, coins_som: 65000, discount: 60000, rank: 4, league: 'month' });
     const booking = { code: 'K7M2Q', child: 'Ali', child_id: 'c1', status: MOCK_AS === 'expired' ? 'attended' : 'paid', hold_until: null, access_until: kid.access_until, lesson: { starts_at: iso(MOCK_AS === 'expired' ? past - 48 * H : lessonAt), duration_min: 45 }, can_move: MOCK_AS !== 'expired', want_main: false, report: MOCK_AS === 'expired' ? { ratings: { nutq: 4, kamera: 3, matematika: 5 }, comment: 'Tez aytishni zo‘r aytdi' } : null, offer: { course: 600000, pct: 20, season: 'Qorbo‘ron', after: 480000, credit: MOCK_AS === 'expired' ? 0 : 99000, final: 381000, until: MOCK_AS === 'expired' ? null : kid.access_until } };
     const m = {
@@ -1816,6 +1863,16 @@ a{color:var(--coral-t)}
     const fail = (code) => { const e = new Error(code); e.code = code; throw e; };
     const nowIso = new Date().toISOString();
     switch (action) {
+      case 'obuna_order': M.obAsk = 0; return ok({ order: 1, url: 'https://example.org/namuna' });
+      case 'obuna_state': if (M.obAsk !== undefined && ++M.obAsk > 1) { const d = b.days || 30; Object.assign(kid, { open: true, obuna: { ...kid.obuna, phase: 'paid', open: true, until: new Date(Date.now() + d * 86400000).toISOString() } }); } return ok({ obuna: kid.obuna || null });
+      case 'obuna_list': case 'obuna_defer': case 'obuna_grant': case 'obuna_undo': {
+        const D = 86400000; if (!M.ob) M.ob = [{ child: 'c1', name: 'Ali', until: null, open: false, last: null }, { legacy: 'l2', name: 'Madina', until: new Date(Date.now() + 9 * D).toISOString(), open: true, last: { id: 1, days: 30, source: 'payme', amount: 600000 } }];
+        const p = M.ob.find((x) => (b.child ? x.child === b.child : x.legacy === b.legacy));
+        if (action === 'obuna_defer') Object.assign(p, { deferred: true, defer_used: true, open: true, until: new Date(Date.now() + 5 * D).toISOString(), last: { id: 3, days: 5, source: 'defer', amount: 0 } });
+        if (action === 'obuna_grant') Object.assign(p, { deferred: false, open: true, until: new Date((p.until ? Date.parse(p.until) : Date.now()) + b.days * D).toISOString(), last: { id: 2, days: b.days, source: b.source, amount: b.som } });
+        if (action === 'obuna_undo') Object.assign(M.ob[0], { open: false, until: null, last: null });
+        return ok({ people: M.ob, settings: { enabled: true, free_until: '2027-01-06T00:00:00+05:00', defer_days: 5, plans: [{ id: 'oy', days: 30, som: 600000 }] } });
+      }
       case 'state': return ok({ me: { id: 1, name: 'Dilnoza Karimova', first: 'Dilnoza', phone: M.phone }, role: M.role, children: M.kids, bookings: M.bookings, referral: M.kids.length ? { code: 'JBQGW3', link: 'https://t.me/SuperIntellektBot?start=r_JBQGW3', invited: 2, paid: 1, coins: 500, friend_discount: 20000 } : null, money: { balance: M.balance }, unread: M.notices.filter((n) => !n.read_at).length, pending: M.pending, card: M.card, price: 99000, center: M.settings.center, prices: M.settings.prices, bot: 'SuperIntellektBot', levels: [0, 150, 350, 600, 900], level_names: SKILLS.map((s) => s[1]), coin_som: 100, discount_max_pct: 10, month_cap: 60000, now: nowIso });
       case 'onboard': {
         if (!String(b.child_name || '').trim() || !b.age) fail('child');
