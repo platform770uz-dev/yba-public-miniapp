@@ -11,6 +11,10 @@
        img       Obuna.img('../obuna/img/')           the pictures: the bear, the money jar, the fish
        kids      [{ id, name, open }] and onKid(id)   the other children of the family, when there are several
        trial     { som, open() }: for a child who has only signed up (state.fresh), the way to the trial lesson
+       ask       async ({ name, age }) => ({ child, state }): nobody is signed up yet, so the name and the age are asked
+                 after the first tap on a way to pay; without a child the window still shows the price at once
+       film      () => {}   the small link to the free first film; member () => {}  the link for who is already in the course
+     A plan with start: true is «Onlayn oy», the one offer of a new family (a month online and a demo lesson, LIST).
        onClose   the window can be left (paying in advance); without it the window is the whole app
      Obuna.strip(state)  the line shown above the app in the last days ('' when there is nothing to say)
      Obuna.staff({ el, data, owner, defer, grant, undo, confirm })  the operator's list: a deferral or opening by hand
@@ -28,8 +32,10 @@
   const daysLeft = (st) => Math.min(st.deferred ? st.defer_days || 5 : 1e6, Math.max(1, Math.ceil((Date.parse(st.until) - (Date.parse(st.now) || Date.now())) / 86400000)));
   const ERR = {
     tries: 'Bugun juda koʻp urinish boʻldi. Ertaga qayta urinib koʻring.', pay_off: 'Toʻlov hozircha yoqilmagan. Administratorga yozing.',
-    timeout: 'Javob kelmadi. Internetni tekshirib, qayta urinib koʻring.',
+    timeout: 'Javob kelmadi. Internetni tekshirib, qayta urinib koʻring.', child: 'Ismni harflar bilan yozing va yoshini tanlang.',
   };
+  // what «Onlayn oy» gives
+  const LIST = ['Video darslar, har biridan keyin test', 'Tez aytishlar, ustoz ovozi bilan', 'IQ test, bolaning yoshiga qarab', '1 ta demo dars markazda: shanba yoki yakshanba, 15:30'];
   const CSS = `
 .ob{--c:#FF5A3C;--cd:#C93A1E;--peach:#FFE3DB;--ink:#1d1d1f;--sub:#626267;--line:#E3E3E8;--soft:#F5F5F7;--ok:#1E8E4E;color:var(--ink);background:#fff;font-size:16px;line-height:1.45;max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
 .ob *{box-sizing:border-box}.ob button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -81,6 +87,12 @@
 .ob-qr{align-self:center;width:min(250px,72vw);background:#fff;border:1px solid var(--line);border-radius:22px;padding:14px}
 .ob-qr svg{display:block;width:100%;height:auto}
 .ob .back{align-self:flex-start;border:0;background:none;min-height:44px;padding:0 8px 0 0;font-weight:650;display:flex;align-items:center;gap:6px}
+.ob.st .ob-pic{height:clamp(150px,27vh,240px)}
+.ob-li{list-style:none;margin:0;padding:0;display:grid;gap:7px}.ob-li li{display:flex;gap:10px;font-size:15px;line-height:1.35}.ob-li i{flex:none;width:20px;height:20px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin-top:1px}
+.ob-sum{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:12px}.ob-sum b{font-size:30px;font-weight:750;line-height:1.1;white-space:nowrap}.ob-sum b small{font-size:16px;font-weight:600}.ob-sum span{color:var(--sub);font-size:15px}
+.ob .lk{border:0;background:none;min-height:44px;padding:8px 0;font-size:15px;font-weight:650;color:#0B4F7D;text-align:left}
+.ob-f{display:grid;gap:6px;font-size:14px;color:var(--sub)}.ob-f input{font:inherit;font-size:17px;color:var(--ink);width:100%;min-height:52px;border:1px solid #C7C7CC;border-radius:16px;padding:10px 14px;background:#fff}
+.ob-ag{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.ob-ag button{min-height:46px;border:0;border-radius:14px;background:var(--soft);font-weight:650;font-size:16px;color:var(--ink)}.ob-ag button.on{background:var(--ink);color:#fff}
 .ob :focus-visible{outline:3px solid #1f5fe0;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.ob-wait b::before{animation-duration:4s}}
 .ob-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;border-radius:18px;background:#FFE3DB;color:#1d1d1f;padding:10px 10px 10px 14px;text-align:left;font:inherit;font-size:14px;cursor:pointer}
@@ -198,7 +210,7 @@ void main(){vec2 q=V.xy+p*V.zw;
     style();
     if (live) live();
     const el = o.el, plans = ((o.state && o.state.plans) || []).slice(), first = plans[0] || {};
-    const v = { plan: first.id, view: 'pay', busy: false, wait: false, err: '', url: '', until: o.state && o.state.until };
+    const v = { plan: first.id, view: 'pay', then: 'pay', name: '', age: 0, busy: false, wait: false, err: '', url: '', until: o.state && o.state.until };
     const pick = () => { const l = (o.state && o.state.plans) || []; plans.length = 0; plans.push(...l); if (!plans.some((p) => p.id === v.plan)) v.plan = (plans[0] || {}).id; };
     const art = scene({ img: o.img, haptic: o.haptic });
     let mode = '';
@@ -215,7 +227,27 @@ void main(){vec2 q=V.xy+p*V.zw;
     const waitBox = () => (v.wait ? `<div class="ob-wait" role="status"><b>Toʻlov kutilmoqda</b><span class="ob-note">Payme toʻlovni tasdiqlashi bilan ilova oʻzi ochiladi.</span><button type="button" class="li" data-a="check" style="background:#fff">Toʻladim, tekshirish</button></div>` : '');
     const errBox = () => (v.err ? `<p class="ob-err" role="alert">${esc(v.err)}</p>` : '');
 
+    const ways = () => `<button type="button" class="go" data-a="pay" ${v.busy ? 'disabled' : ''}>${v.busy ? 'Ochilmoqda…' : 'Payme orqali toʻlash'}</button>
+        <div class="ob-w"><button type="button" data-a="qr">${I.qr}QR kod</button><button type="button" data-a="card">${I.card}Karta bilan</button></div>`;
+    const op = () => ((o.state || {}).operator ? '<button type="button" class="op" data-a="operator">Savol bormi? <u>Operatorga yozing</u></button>' : '');
+    // «Onlayn oy»: one price, what it gives, three ways to pay
+    function startView() {
+      return `${pic()}<div class="ob-b"><h1>${plan().days} kun onlayn va 1 ta demo dars</h1>
+        <ul class="ob-li">${LIST.map((x) => `<li><i>${I.tick}</i>${esc(x)}</li>`).join('')}</ul>
+        <div class="ob-sum"><span>${o.child ? `${esc(o.child)} uchun` : 'Bir martalik toʻlov'}</span><b>${sum(plan().som)} <small>soʻm</small></b></div>
+        ${ways()}${errBox()}${waitBox()}
+        <p class="ob-note">Toʻlov oʻtishi bilan ilova shu zahoti ochiladi. Payme ilovasi boʻlmasa, «Karta bilan»ni bosing: Uzcard yoki Humo.</p>
+        <div>${o.film ? '<button type="button" class="lk" data-a="film">Avval bepul videoni koʻrish</button>' : ''}${op()}${o.member ? '<button type="button" class="op" data-a="member">Farzandingiz kursda oʻqiydimi? <u>Bu yerga bosing</u></button>' : ''}</div></div>`;
+    }
+    function whoView() {
+      return `<div class="ob-b"><button type="button" class="back" data-a="back">${I.back}Orqaga</button>
+        <div><h1>Kim uchun ochamiz?</h1><p class="s" style="margin-top:8px">Super Ayiq farzandingizni ismi bilan chaqiradi.</p></div>
+        <label class="ob-f">Farzandingiz ismi<input id="obName" maxlength="40" autocomplete="off" placeholder="Masalan: Ali" value="${esc(v.name)}"></label>
+        <div class="ob-f"><span id="obAgeL">Yoshi</span><div class="ob-ag" role="radiogroup" aria-labelledby="obAgeL">${[5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((n) => `<button type="button" role="radio" aria-checked="${v.age === n}" class="${v.age === n ? 'on' : ''}" data-age="${n}">${n}</button>`).join('')}</div></div>
+        ${errBox()}<button type="button" class="go" data-a="who" ${v.busy ? 'disabled' : ''}>${v.busy ? 'Ochilmoqda…' : `Toʻlovga oʻtish: ${sum(plan().som)} soʻm`}</button></div>`;
+    }
     function payView() {
+      if (plan().start) return startView();
       const st = o.state || {}, name = esc(o.child || 'Farzandingiz');
       const price = `${sum(plan().som)} soʻm`, left = st.until ? daysLeft(st) : 0;
       const title = st.deferred && st.open && st.until ? `Muhlat tugashiga ${left} kun` : st.phase === 'closed' ? 'Super Ayiq baliq kutyapti' : st.phase === 'ending' ? `${daysLeft(st)} kun qoldi` : 'Oldindan toʻlash';
@@ -226,12 +258,11 @@ void main(){vec2 q=V.xy+p*V.zw;
         <div><h1>${title}</h1><p class="s" style="margin-top:8px">${lead}</p></div>
         <div class="ob-pl${plans.length < 2 ? ' one' : ''}" role="radiogroup" aria-label="Muddat">${plans.map((p) => `<button type="button" role="radio" aria-checked="${p.id === v.plan}" class="${p.id === v.plan ? 'on' : ''}" data-plan="${esc(p.id)}">
           <span class="d">${p.then ? 'Birinchi oy' : `${p.days} kun`}</span><b>${sum(p.som)} <small>soʻm</small></b><span class="n">${p.then ? `${p.days} kun, ikkala bot. ${p.held ? `Sinovning ${sum(p.held)} soʻmi hisobda. ` : ''}${esc(lastDay(p.to))}gacha, keyin ${sum(p.then)} soʻm` : 'Ikkala bot ham ochiladi'}</span></button>`).join('')}</div>
-        <button type="button" class="go" data-a="pay" ${v.busy ? 'disabled' : ''}>${v.busy ? 'Ochilmoqda…' : 'Payme orqali toʻlash'}</button>
-        <div class="ob-w"><button type="button" data-a="qr">${I.qr}QR kod</button><button type="button" data-a="card">${I.card}Karta bilan</button></div>
+        ${ways()}
         ${errBox()}${waitBox()}
         <p class="ob-note">Payme ilovasi boʻlmasa, «Karta bilan»ni bosing: Uzcard yoki Humo raqami Payme sahifasida yoziladi.</p>
         ${st.fresh && o.trial ? `<button type="button" class="li" data-a="trial">Avval sinov darsi: ${sum(o.trial.som)} soʻm</button>` : ''}
-        ${st.operator ? '<button type="button" class="op" data-a="operator">Savol bormi? <u>Operatorga yozing</u></button>' : ''}</div>`;
+        ${op()}</div>`;
     }
     function qrView() {
       return `<div class="ob-b"><button type="button" class="back" data-a="back">${I.back}Orqaga</button>
@@ -241,11 +272,11 @@ void main(){vec2 q=V.xy+p*V.zw;
         <p class="ob-note">Shu telefonning oʻzidan toʻlasangiz, QR kerak emas. Havolani oiladagi boshqa odamga yuborsangiz ham boʻladi.</p>
         <button type="button" class="li" data-a="copy">Toʻlov havolasini nusxalash</button><button type="button" class="go" data-a="pay">Shu telefonda toʻlash</button></div>`;
     }
-    const doneView = () => { const st = o.state || {}, d = st.deferred; return `${pic()}<div class="ob-b"><div><h1>${d ? `${st.defer_days || daysLeft(st)} kunga ochildi` : 'Rahmat, hammasi ochildi!'}</h1><p class="s" style="margin-top:8px">${d ? `${esc(lastDay(v.until))} kuni oxirigacha oyni toʻliq toʻlang: ${sum(plan().som)} soʻm. Muhlat bir marta beriladi va oy ichiga kiradi.` : `${esc(o.child || '')}: ${esc(lastDay(v.until))} kuni oxirigacha ochiq.`}</p></div>
-        <button type="button" class="go" data-a="start">Boshlash</button></div>`; };
+    const doneView = () => { const st = o.state || {}, d = st.deferred; return `${pic()}<div class="ob-b"><div><h1>${d ? `${st.defer_days || daysLeft(st)} kunga ochildi` : 'Rahmat, hammasi ochildi!'}</h1><p class="s" style="margin-top:8px">${d ? `${esc(lastDay(v.until))} kuni oxirigacha oyni toʻliq toʻlang: ${sum(plan().som)} soʻm. Muhlat bir marta beriladi va oy ichiga kiradi.` : `${esc(o.child || '')}: ${esc(lastDay(v.until))} kuni oxirigacha ochiq.${st.start ? ' Endi demo dars kunini tanlang.' : ''}`}</p></div>
+        ${st.start ? '<button type="button" class="go" data-a="demo">Demo dars kunini tanlash</button><button type="button" class="li" data-a="start">Ilovani ochish</button>' : '<button type="button" class="go" data-a="start">Boshlash</button>'}</div>`; };
     function draw() {
       const top = el.querySelector('.ob');
-      el.innerHTML = `<div class="ob">${v.view === 'qr' ? qrView() : v.view === 'done' ? doneView() : payView()}</div>`;
+      el.innerHTML = `<div class="ob${plan().start || (o.state || {}).start ? ' st' : ''}">${v.view === 'who' ? whoView() : v.view === 'qr' ? qrView() : v.view === 'done' ? doneView() : payView()}</div>`;
       const slot = el.querySelector('.art'); if (slot) { slot.replaceWith(art.el); setMode(v.view === 'done' ? ((o.state || {}).deferred ? 'low' : 'full') : (o.state || {}).phase === 'closed' ? 'empty' : 'low'); }
       if (v.view === 'qr' && v.url) drawQr();
       return top;
@@ -258,7 +289,7 @@ void main(){vec2 q=V.xy+p*V.zw;
     async function link() {
       v.busy = true; v.err = ''; draw();
       try { const r = await o.order(v.plan); v.url = r.url; return v.url; }
-      catch (e) { v.err = ERR[e && (e.code || e.message)] || 'Toʻlov ochilmadi. Qayta urinib koʻring.'; buzz('error'); return ''; }
+      catch (e) { const k = e && (e.code || e.message); v.err = k === 'child' ? 'Toʻlov allaqachon oʻtgan boʻlishi mumkin. Ilovani yopib, qayta oching.' : ERR[k] || 'Toʻlov ochilmadi. Qayta urinib koʻring.'; buzz('error'); return ''; }
       finally { v.busy = false; if (!dead) draw(); }
     }
     // asked every 4 seconds for ten minutes after the Payme page was opened, and at once when the app is seen again
@@ -278,23 +309,40 @@ void main(){vec2 q=V.xy+p*V.zw;
       } catch (e) { if (byHand && !dead) { v.err = ERR.timeout; draw(); } }
       finally { asking = false; if (!dead && v.wait && v.view !== 'done' && Date.now() - since < 600000) timer = setTimeout(ask, 4000); }
     }
+    // the first tap on a way to pay while nobody is signed up: the name and the age, then the same way goes on
+    const nobody = (a) => { if (o.child || !o.ask) return false; v.then = a; v.view = 'who'; v.err = ''; buzz('light'); draw(); window.scrollTo(0, 0); return true; };
+    async function signUp() {
+      if (!v.name.trim() || !v.age) { v.err = ERR.child; buzz('error'); draw(); return false; }
+      v.busy = true; v.err = ''; draw();
+      try { const r = await o.ask({ name: v.name.trim(), age: v.age }); if (dead) return false; o.child = r.child; o.state = r.state || o.state; pick(); v.view = 'pay'; return true; }
+      catch (e) { v.err = ERR[e && (e.code || e.message)] || 'Saqlanmadi. Qayta urinib koʻring.'; buzz('error'); return false; }
+      finally { v.busy = false; if (!dead) draw(); }
+    }
+    const goPay = async (a) => {
+      if (a === 'qr') { const u = await link(); if (u && !dead) { v.view = 'qr'; awaitPay(); draw(); window.scrollTo(0, 0); } return; }
+      const u = await link(); if (u && !dead) { awaitPay(); draw(); o.openLink(u, a); }
+    };
     function awaitPay() { v.wait = true; since = Date.now(); clearTimeout(timer); timer = setTimeout(ask, 4000); }
-    function seen() { if (!document.hidden && v.view !== 'done') { since = Date.now(); ask(); } }
+    function seen() { if (!document.hidden && v.view !== 'done' && o.child) { since = Date.now(); ask(); } }
     document.addEventListener('visibilitychange', seen);
 
     el.onclick = async (e) => {
       const b = e.target.closest('button'); if (!b || !el.contains(b)) return;
       if (b.dataset.plan) { if (plans.length < 2) return; v.plan = b.dataset.plan; v.err = ''; buzz('light'); draw(); const n = el.querySelector(`[data-plan="${v.plan}"]`); if (n) n.focus({ preventScroll: true }); return; }
       if (b.dataset.kid) { buzz('light'); if (o.onKid) { stop(); o.onKid(b.dataset.kid); } return; }
+      if (b.dataset.age) { v.age = Number(b.dataset.age); buzz('light'); el.querySelectorAll('[data-age]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); return; }
       const a = b.dataset.a;
-      if (a === 'pay' || a === 'card') { const u = await link(); if (u && !dead) { awaitPay(); draw(); o.openLink(u, a); } }
+      if (['pay', 'card', 'qr'].includes(a)) { if (!nobody(a)) await goPay(a); }
+      if (a === 'who') { if (await signUp()) await goPay(v.then); }
+      if (a === 'film') { buzz('light'); o.film(); }
+      if (a === 'member') { buzz('light'); o.member(); }
+      if (a === 'demo') { stop(); if (o.onOpened) o.onOpened(o.state, 'demo'); }
       if (a === 'operator') {
         const text = `Assalomu alaykum! ${o.child || 'Farzandim'} uchun toʻlov boʻyicha savolim bor.`, url = `https://t.me/${encodeURIComponent(o.state.operator)}?text=${encodeURIComponent(text)}`;
         const tg = window.Telegram && window.Telegram.WebApp; buzz('light');
         try { if (tg && tg.initData && tg.openTelegramLink) { tg.openTelegramLink(url); return; } } catch (x) {}
         o.openLink(url, a); return;
       }
-      if (a === 'qr') { const u = await link(); if (u && !dead) { v.view = 'qr'; awaitPay(); draw(); window.scrollTo(0, 0); } }
       if (a === 'back') { v.view = 'pay'; v.err = ''; draw(); }
       if (a === 'copy') { try { await navigator.clipboard.writeText(v.url); b.textContent = 'Nusxalandi'; } catch (x) { v.err = 'Nusxalab boʻlmadi.'; draw(); } }
       if (a === 'check') { b.disabled = true; ask(true); }
@@ -302,6 +350,7 @@ void main(){vec2 q=V.xy+p*V.zw;
       if (a === 'trial') { buzz('light'); stop(); o.trial.open(); }
       if (a === 'start') { stop(); if (o.onOpened) o.onOpened(o.state); }
     };
+    el.oninput = (e) => { if (e.target.id === 'obName') v.name = e.target.value; };
     draw();
     return { stop };
   }

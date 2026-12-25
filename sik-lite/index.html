@@ -8,6 +8,7 @@
 <!-- Super Intellekt Kids: the parents' Mini App in @SuperIntellektBot. API: sik-lite (project zamonaviy-kasblar).
      Local preview on made-up data: ?mock, ?mock=guest, ?mock=expired, ?mock=student, ?mock=staff, ?mock=teacher.
      Paid access («Obuna», ../obuna/obuna.js): ?mock=closed, ?mock=ending, ?mock=fresh (has only signed up).
+     «Onlayn oy» (99 000: a month online and a demo lesson): ?mock=start (nobody signed up), ?mock=online (paid).
      Video lessons: the films and covers are in dars/; ?mock&seen=1 = lesson 1 is already passed. -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -269,6 +270,22 @@ a{color:var(--coral-t)}
 .qz .it .m1{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;background:var(--ok-s);color:var(--ok)}
 .qz .it .m1.no{background:var(--bad-s);color:var(--bad)}
 .qz .it{justify-content:flex-start;font-size:14px;padding:8px 0}
+/* the paid online month: four doors on the home screen, the bear a little lower above them */
+.stage.low{aspect-ratio:16/10}
+.stage.low .pose{object-fit:cover;object-position:50% 22%}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;border:.5px solid var(--line);background:#fff;border-radius:18px;overflow:hidden;padding:0;text-align:left}
+.tile .ph{position:relative;display:block;height:98px;overflow:hidden;background:var(--soft)}
+.tile .ph img{width:100%;height:100%;object-fit:cover;object-position:50% 70%;display:block}
+.tile .ph .lk{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:50%;background:rgba(14,14,16,.72);color:#fff;display:flex;align-items:center;justify-content:center}
+.tile .tx{padding:10px 12px 12px}
+.tile b{display:block;font-size:16px;line-height:1.2}
+.tile small{display:block;margin-top:3px;font-size:13px;line-height:1.3;color:var(--muted)}
+.tile small.go{color:var(--coral-t);font-weight:600}
+.iqa{display:flex;align-items:center;justify-content:center;gap:7px;height:100%;background:#FFE3DB}
+.iqa svg{width:28px;height:28px}
+.iqa i{font-style:normal;font-weight:800;font-size:22px;line-height:24px;width:30px;height:30px;border:2.5px dashed var(--ink);border-radius:8px;text-align:center}
+.cov{width:100%;height:170px;object-fit:cover;object-position:50% 45%;border-radius:18px;display:block}
 .task{display:flex;align-items:center;gap:12px;background:var(--coral-s);border-radius:18px;padding:12px 14px;font-size:14px;line-height:1.35}
 .task .pl svg.ic{fill:none;margin:0;stroke-width:1.8}
 .task b{display:block}
@@ -308,7 +325,7 @@ a{color:var(--coral-t)}
 <nav class="tabs" id="tabs" hidden><div id="tabRow"></div></nav>
 <div class="toast" id="toast"></div>
 
-<script src="../obuna/obuna.js?v=6"></script>
+<script src="../obuna/obuna.js?v=7"></script>
 <script>
 (() => {
   'use strict';
@@ -319,6 +336,7 @@ a{color:var(--coral-t)}
   const MOCK_AS = Q.get('mock') || '';
   const API = 'https://uzivivmrixstxjvzkksz.supabase.co/functions/v1/sik-lite/api/';
   const TRAINER = '../tez-aytish/';
+  const MASHQ = '../mashq/mashq.js?v=1';
   const QR_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
 
   const $ = (id) => document.getElementById(id);
@@ -461,7 +479,7 @@ a{color:var(--coral-t)}
   }
   function closeAllSheets() { while (S.sheets.length) closeSheet(); }
   if (tg && tg.BackButton) {
-    try { tg.BackButton.onClick(() => { if (S.sheets.length) closeSheet(); else if (S.tab === 'staff') setTab('home'); }); } catch (e) {}
+    try { tg.BackButton.onClick(() => { const ov = S.sheets[S.sheets.length - 1]; if (ov && ov.back && ov.back()) return; if (ov) closeSheet(); else if (S.tab === 'staff') setTab('home'); }); } catch (e) {}
   }
   async function busy(btn, fn) {
     if (btn) btn.disabled = true;
@@ -581,9 +599,14 @@ a{color:var(--coral-t)}
     return `Hozir: ${SKILLS[c.level - 1][1].toLowerCase()}${nxt ? ` · Keyingi: ${nxt}` : ' · eng yuqori daraja'}`;
   };
   const progressPct = (c) => (c.next ? Math.max(0, Math.min(100, Math.round(((c.points - c.prev) / (c.next - c.prev)) * 100))) : 100);
+  // «Onlayn oy» (owner, 2026-12-25): the month is paid online; one demo lesson at the centre is in it, the other lessons
+  // there are locked. Only such a child sees the four doors below: students and trial families have their home as before.
+  const online = (c) => !!(c && c.status === 'trial' && c.online_until && c.open);
+  const DEMO_WHEN = 'Shanba yoki yakshanba, 15:30';
   function statusOf(c) {
     if (!c) return null;
     if (c.status === 'student') return { text: 'O‘quvchi', cls: 'ok' };
+    if (online(c)) return { text: `Onlayn oy · ${leftText(c.online_until).replace(/ \d+ soat$/, '')}`, cls: 'ok' };
     if (c.open) return { text: `Lite · ${leftText(c.access_until)}`, cls: '' };
     if (c.status === 'trial') return { text: 'Sinov tugadi', cls: 'gray' };
     return { text: 'To‘lov kutilmoqda', cls: 'gray' };
@@ -695,7 +718,7 @@ a{color:var(--coral-t)}
       sync(done) { const c = cloud(); if (c) try { c.getItem('sa_dars', (err, text) => { if (!err && text && join(text)) done(); }); } catch (e) {} },
     };
   })();
-  const isPupil = () => !!(S.child && S.child.status === 'student');
+  const isPupil = () => !!(S.child && (S.child.status === 'student' || online(S.child)));
   const lessonState = (l) => {
     const [seen, pct] = DARS.get(l.n);
     if (!l.src) return 'soon';
@@ -810,6 +833,7 @@ a{color:var(--coral-t)}
   function renderHome() {
     const c = S.child, el = $('homeBody');
     const streak = $('streak');
+    $('stage').classList.toggle('low', online(c));
     streak.hidden = !(c && c.streak > 1);
     if (c && c.streak > 1) streak.textContent = `🔥 ${c.streak} kun ketma-ket`;
     if (!c) { el.innerHTML = onboardHtml() + lessonNew(); bindOnboard(); return; }
@@ -829,6 +853,7 @@ a{color:var(--coral-t)}
     } else {
       dz = `<button class="dz" id="dzBtn" type="button"><span><b>${esc(c.name)} · bugungi vazifa</b><span class="s">1 tez aytish · 30 soniya · +5…8 ball</span></span><span class="mic">${ic('mic')}</span></button>`;
     }
+    if (online(c)) { renderOnline(c, dz); return; }
     el.innerHTML = `${window.Obuna.strip(c.obuna)}
       <div class="lvl"><b>${esc(c.bear)} · ${c.level}-daraja</b><p>${esc(levelText(c))}</p>
         <div class="bar"><i style="width:${pct}%"></i></div>
@@ -859,6 +884,69 @@ a{color:var(--coral-t)}
     if (moveBtn) moveBtn.addEventListener('click', () => openSlots(bookingOf(S.child)));
     const dayBtn = $('dayBtn');
     if (dayBtn) dayBtn.addEventListener('click', () => openSlots(null));
+  }
+
+  // ---------- the paid online month: films, tongue twisters, the IQ test, and the lessons at the centre behind a lock ----------
+  function renderOnline(c, dz) {
+    const el = $('homeBody'), m = mashqRead(c.id), tw = Object.values(m.tw).filter(Boolean).length, iq = Math.max(0, ...Object.values(m.iq)), l = lessonNext(), b = bookingOf(c), day = needsDay(c);
+    const done = LESSONS.filter((x) => x.src && lessonState(x) === 'done').length, L = b && b.lesson;
+    const tile = (go, pic, title, text, hot) => `<button class="tile" type="button" data-door="${go}"><span class="ph">${pic}</span><span class="tx"><b>${title}</b><small class="${hot ? 'go' : ''}">${text}</small></span></button>`;
+    const pic = (n) => `<img src="img/t-${n}.webp" alt="">`, dot = (x) => `<svg viewBox="0 0 34 34">${x}</svg>`, red = dot('<circle cx="17" cy="17" r="15" fill="#FF5A3C"/>');
+    el.innerHTML = `${dz}
+      <div class="tiles">
+        ${tile('lessons', pic('dars'), 'Video darslar', l ? (lessonState(l) === 'test' ? 'Test qoldi' : `${l.n}-darsni ko‘r`) : `${done} ta dars tugadi`, !!l)}
+        ${tile('tw', pic('tez'), 'Tez aytishlar', tw ? `${tw} / 20 ta aytildi` : '20 ta, ustoz ovozi bilan')}
+        ${tile('iq', `<span class="iqa">${red}${dot('<rect x="3" y="3" width="28" height="28" rx="5" fill="#0B4F7D"/>')}${red}<i>?</i></span>`, 'IQ test', iq ? `Eng yaxshi: 12 dan ${iq}` : '12 ta topshiriq')}
+        ${tile('off', `${pic('oflayn')}<span class="lk">${ic('lock', 17)}</span>`, 'Oflayn darslar', day ? '1 ta demo dars ochiq' : L && Date.parse(L.starts_at) > Date.now() ? `Demo: ${fmtDay(L.starts_at).replace(/^(\S+), /, '')}, ${fmtTime(L.starts_at)}` : 'Kurs o‘quvchilari uchun', day)}
+      </div>
+      ${lessonCard(c)}
+      <div class="lvl"><b>${esc(c.bear)} · ${c.level}-daraja</b><p>${esc(levelText(c))}</p>
+        <div class="bar"><i style="width:${progressPct(c)}%"></i></div>
+        <p>${c.next ? `Keyingi darajagacha ${Math.max(0, c.next - c.points)} ball · ` : ''}jami ${c.points} ball</p></div>
+      <div class="qa"><button type="button" data-qa="rating"><i>${ic('trophy')}</i>Reyting</button><button type="button" data-qa="invite"><i>${ic('invite')}</i>Taklif</button></div>`;
+    $('dzBtn').addEventListener('click', onDz);
+    el.querySelectorAll('[data-door]').forEach((x) => x.addEventListener('click', () => { haptic('light'); ({ lessons: () => setTab('lessons'), tw: () => openMashq('tw'), iq: () => openMashq('iq'), off: openOffline })[x.dataset.door](); }));
+    el.querySelectorAll('[data-qa]').forEach((x) => x.addEventListener('click', () => ({ invite: openReferral, rating: openRating })[x.dataset.qa]()));
+    bindLesson();
+    if (!S.mashqAsked) { S.mashqAsked = true; setTimeout(() => mashqReady().catch(() => {}), 1500); } // ready before the first tap
+  }
+  function bindLesson() {
+    const on = (id, fn) => { const b = $(id); if (b) b.addEventListener('click', () => fn(b)); };
+    on('mainBtn', wantMain); on('moveBtn', () => openSlots(bookingOf(S.child))); on('dayBtn', demoDay); on('ownBtn', ownTime);
+  }
+  // The parent's phone first (the server asks for it before a booking), then the days.
+  async function demoDay(btn) { if (S.data.me.phone) { openSlots(null); return; } S.afterPhone = () => openSlots(null); askPhone(btn || document.createElement('button')); }
+  function ownTime() {
+    const who = S.child ? S.child.name : 'Farzandim', text = `Assalomu alaykum! ${who} demo darsga boshqa kuni kelmoqchi. Qaysi vaqt bo‘sh?`;
+    haptic('light');
+    if (S.data.operator) openLink(`https://t.me/${encodeURIComponent(S.data.operator)}?text=${encodeURIComponent(text)}`); else toast('Botga yozing, operator javob beradi');
+  }
+  function openOffline() {
+    const c = S.child, b = bookingOf(c), day = needsDay(c), L = b && b.lesson, soon = L && Date.parse(L.starts_at) > Date.now();
+    sheet('Oflayn darslar', `<img class="cov" src="img/t-oflayn.webp" alt="Ustoz va Bahodir doska oldida">
+      <div class="it" style="border:0;padding:0;justify-content:flex-start;align-items:flex-start">${ic('lock', 20)}<div class="t"><b>Kurs o‘quvchilari uchun</b><small>Haftada 2 marta, markazda ustoz bilan</small></div></div>
+      ${day ? `<div class="box soft"><h3>1 ta demo dars sizga ochiq</h3><p>${DEMO_WHEN}. U onlayn oyga kiradi, qayta to‘lanmaydi.</p></div>
+        <button class="btn coral" type="button" data-o="day">Kunni tanlash</button><button class="btn line" type="button" data-o="own">O‘z vaqtim: operatorga yozish</button>`
+      : soon ? `<div class="box soft"><h3>Demo dars: ${esc(fmtWhen(L.starts_at))}</h3><p>${L.duration_min} daqiqa. Eslatma botga keladi.</p></div>
+        ${b.can_move ? '<button class="btn line" type="button" data-o="move">Kunni o‘zgartirish</button>' : ''}<button class="btn line" type="button" data-o="own">O‘z vaqtim: operatorga yozish</button>`
+      : `<div class="box soft"><p>Demo dars o‘tdi. Davom etish uchun asosiy kursga yoziling.</p></div>${b && !b.want_main ? '<button class="btn coral" type="button" data-o="main">Asosiy kursga yozilish</button>' : ''}`}`, (body) => body.addEventListener('click', (e) => {
+      const x = e.target.closest('[data-o]'); if (!x) return;
+      if (x.dataset.o === 'own') { ownTime(); return; }
+      if (x.dataset.o === 'main') { x.dataset.code = b.code; wantMain(x); return; }
+      closeSheet(); if (x.dataset.o === 'day') demoDay(); else openSlots(b);
+    }));
+  }
+  let mashqLoad = null;
+  const mashqReady = () => (window.Mashq ? Promise.resolve() : mashqLoad || (mashqLoad = new Promise((ok, no) => { const x = document.createElement('script'); x.src = MASHQ; x.onload = ok; x.onerror = () => { mashqLoad = null; no(new Error('mashq')); }; document.head.append(x); })));
+  function mashqRead(id) { // the same line that mashq.js keeps, read before the file is there
+    try { const o = JSON.parse(store.get(`mq_${id}`, '{}')) || {}; return { tw: o.tw || {}, iq: o.iq || {} }; } catch (e) { return { tw: {}, iq: {} }; }
+  }
+  async function openMashq(view) {
+    try { await mashqReady(); } catch (e) { toast('Yuklanmadi. Internetni tekshirib, qayta urinib ko‘ring.'); return; }
+    if (S.sheets.some((x) => x.back)) return;
+    const m = window.Mashq.open({ view, child: S.child ? S.child.id : 'g', haptic, onClose: () => closeSheet() });
+    m.el.back = m.back; m.el.stop = () => { m.stop(); if (S.child) renderHome(); };
+    S.sheets.push(m.el); syncBack();
   }
 
   // ---------- sign-up in the Mini App: the child, the phone (Telegram's button), the trial lesson, the check ----------
@@ -925,13 +1013,14 @@ a{color:var(--coral-t)}
     if (pay) pay.addEventListener('click', () => openPay('trial'));
     if (now) now.addEventListener('click', () => openPay('course', S.data.price));
   }
+  function phoneThen() { const f = S.afterPhone; S.afterPhone = null; if (f) f(); }
   // Telegram shares the phone with the bot; the signed answer (or the bot chat a moment later) saves it.
   function askPhone(btn) {
-    if (MOCK) { M.phone = true; S.data.me.phone = true; toast('Raqam ulandi ✅'); renderAll(); return; }
+    if (MOCK) { M.phone = true; S.data.me.phone = true; toast('Raqam ulandi ✅'); renderAll(); phoneThen(); return; }
     if (!(tg && tg.requestContact && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9'))) { toast('Telegram’ni yangilang — eski versiyada raqam ulanmaydi'); return; }
     btn.disabled = true;
     tg.requestContact(async (shared, res) => {
-      if (!shared) { btn.disabled = false; toast('Raqam ulanmadi'); return; }
+      if (!shared) { btn.disabled = false; S.afterPhone = null; toast('Raqam ulanmadi'); return; }
       let ok = false;
       try { ok = !!(await api('contact', { response: (res && res.response) || '' })).phone; } catch (e) {}
       for (let i = 0; !ok && i < 8; i++) {
@@ -940,12 +1029,12 @@ a{color:var(--coral-t)}
         ok = !!(d && d.me.phone);
       }
       if (!ok) { btn.disabled = false; toast('Raqam hali kelmadi — birozdan keyin qayta oching'); return; }
-      haptic('success'); toast('Raqam ulandi ✅'); await refresh();
+      haptic('success'); toast('Raqam ulandi ✅'); await refresh(); phoneThen();
     });
   }
   // The lessons with free seats: book one for the child, or move the given booking there.
   async function openSlots(move) {
-    const body = sheet(move ? 'Boshqa kunni tanlang' : 'Sinov darsi kuni', spinner);
+    const body = sheet(move ? 'Boshqa kunni tanlang' : online(S.child) ? 'Demo dars kuni' : 'Sinov darsi kuni', spinner);
     const r = await busy(null, () => api('slots'));
     if (!r) { closeSheet(); return; }
     const list = r.slots.filter((x) => !move || !move.lesson || x.starts_at !== move.lesson.starts_at);
@@ -954,13 +1043,14 @@ a{color:var(--coral-t)}
     body.innerHTML = list.length
       ? `<div class="list">${list.map((x) => `<div class="it" data-slot="${esc(x.id)}" style="cursor:pointer"><div class="t"><b>${esc(fmtWhen(x.starts_at))}</b><small>${esc(x.title)} · ${x.duration_min} daqiqa · ${x.free} joy</small></div>${ic('chev', 18)}</div>`).join('')}</div>${move ? '' : prepaid ? '<p class="muted">To‘lov qilingan — kunni tanlasangiz, joy darhol band bo‘ladi.</p>' : '<p class="muted">Joy 2 soat saqlanadi — shu vaqtda to‘lovni qiling.</p>'}`
       : `<p class="empty">Hozircha bo‘sh sinov darsi yo‘q. Yangi kun qo‘shilishi bilan bot xabar beradi.</p>${canPayNow ? '<p class="muted" style="text-align:center">To‘lovni hozir qilsangiz, Super Ayiq darhol uyg‘onadi.</p><button class="btn coral" type="button" id="slotPay">Hozir to‘lash</button>' : ''}`;
+    if (online(S.child)) { body.insertAdjacentHTML('beforeend', '<button class="btn line" type="button" id="slotOwn">O‘z vaqtim: operatorga yozish</button>'); body.querySelector('#slotOwn').addEventListener('click', ownTime); }
     const sp = body.querySelector('#slotPay');
     if (sp) sp.addEventListener('click', () => { closeAllSheets(); openPay('course', S.data.price); });
     body.querySelectorAll('[data-slot]').forEach((it) => it.addEventListener('click', async () => {
       const x = await busy(null, () => (move ? api('move', { code: move.code, lesson: it.dataset.slot }) : api('book', { child: S.child.id, lesson: it.dataset.slot })));
       if (!x) return;
       haptic('success'); closeAllSheets(); await refresh();
-      if (move) toast('Dars ko‘chirildi ✅'); else if (x.paid) toast('Joy band qilindi ✅ To‘lov balansdan olindi'); else openPay('trial');
+      if (move) toast('Dars ko‘chirildi ✅'); else if (x.paid) toast(online(S.child) ? 'Demo darsga yozildingiz ✅' : 'Joy band qilindi ✅ To‘lov balansdan olindi'); else openPay('trial');
     }));
   }
   // A card transfer: the card, then a photo of the check (shrunk here), then the owner confirms.
@@ -1037,6 +1127,9 @@ a{color:var(--coral-t)}
   }
   function lessonCard(c) {
     const b = bookingOf(c);
+    if (needsDay(c) && online(c)) return `<div class="box"><div class="row"><h3>Markazda demo dars</h3><span class="tag ok">1 ta ochiq</span></div>
+      <p>${DEMO_WHEN}. Qayta to‘lash shart emas.</p>
+      <div class="btns"><button class="btn coral" type="button" id="dayBtn">Kunni tanlash</button><button class="btn line" type="button" id="ownBtn">O‘z vaqtim</button></div></div>`;
     if (needsDay(c)) return `<div class="box"><div class="row"><h3>📅 Sinov darsi kuni</h3><span class="tag ok">To‘langan</span></div>
       <p>To‘lov qabul qilingan. Kunni tanlang — joy darhol band bo‘ladi, qayta to‘lash shart emas.${c.open ? '' : ' Super Ayiq yana uyg‘onadi.'}</p>
       <button class="btn coral" type="button" id="dayBtn">Kunni tanlash</button></div>`;
@@ -1045,10 +1138,11 @@ a{color:var(--coral-t)}
     const STATUS = { pending_payment: ['To‘lov kutilmoqda', 'warn'], check_sent: ['Chek tekshirilmoqda', 'warn'], paid: ['To‘langan', 'ok'], attended: ['Darsga keldi', 'ok'], no_show: ['Darsga kelmadi', 'bad'], converted: ['Asosiy kursda', 'ok'], expired: ['Bron muddati o‘tdi', 'bad'] };
     const s = STATUS[b.status] || [b.status, ''];
     const center = S.data.center || {};
-    let html = `<div class="box"><div class="row"><h3>Sinov darsi</h3><span class="tag ${s[1]}">${esc(s[0])}</span></div>`;
+    let html = `<div class="box"><div class="row"><h3>${online(c) ? 'Markazda demo dars' : 'Sinov darsi'}</h3><span class="tag ${s[1]}">${esc(s[0])}</span></div>`;
     if (L) html += `<p><b style="color:var(--ink)">${esc(fmtWhen(L.starts_at))}</b> · ${L.duration_min} daqiqa</p>`;
     if (center.address) html += `<p>📍 ${esc(center.address)}${center.landmark ? ` · ${esc(center.landmark)}` : ''}${/^https:\/\//.test(center.map_url || '') ? ` · <a href="${esc(center.map_url)}" target="_blank" rel="noopener">xarita</a>` : ''}</p>`;
     if (b.can_move) html += '<button class="btn sm line" type="button" id="moveBtn" style="align-self:flex-start">Kunni o‘zgartirish</button>';
+    if (online(c) && L && Date.parse(L.starts_at) > Date.now()) html += '<button class="btn sm line" type="button" id="ownBtn" style="align-self:flex-start">O‘z vaqtim: operatorga yozish</button>';
     if (b.report && b.report.ratings) { const r = b.report.ratings; html += `<p>Ustoz bahosi: nutq ${r.nutq}/5 · kamera ${r.kamera}/5 · matematika ${r.matematika}/5</p>${b.report.comment ? `<p>«${esc(b.report.comment)}»</p>` : ''}`; }
     html += '</div>';
     if (['attended', 'no_show', 'paid'].includes(b.status) && L && Date.parse(L.starts_at) < Date.now()) html += mainOfferBox(b);
@@ -1687,7 +1781,11 @@ a{color:var(--coral-t)}
   // ---------- «Obuna»: a student whose paid time is over sees only the payment window; staff keep «Boshqaruv» ----------
   const OB_IMG = window.Obuna.img('../obuna/img/');
   // A child who has only signed up (obuna.fresh) sees the same window; «Avval sinov darsi» in it leads on to the trial lesson.
-  const obShut = (c) => !!(c && c.obuna && c.obuna.open === false && !(c.obuna.fresh && S.obTrial));
+  // «Onlayn oy»: a parent without a child here (S.data.start) or with a child who has only signed up has one plan with
+  // start: true. The window is then the first screen: the price at once, the child's name after the first tap to pay.
+  const startPlan = (c) => (c ? !!(c.obuna && c.obuna.fresh && (c.obuna.plans || []).some((p) => p.start)) : !!(S.data.start && !S.data.role));
+  const guestState = () => ({ phase: 'closed', open: false, fresh: true, had: false, until: null, operator: S.data.operator, plans: [{ id: 'start', days: S.data.start.days, som: S.data.start.som, start: true }] });
+  const obShut = (c) => startPlan(c) || !!(c && c.obuna && c.obuna.open === false && !(c.obuna.fresh && S.obTrial));
   function toTrial() {
     S.obTrial = true; S.ob = null; $('v-obuna').hidden = true;
     setTab('home'); renderAll(); wakeOrSleep(false);
@@ -1695,24 +1793,49 @@ a{color:var(--coral-t)}
     if (S.data.me.phone) openSlots(null); else if (ph) ph.scrollIntoView({ block: 'center' });
   }
   function obunaWindow(onClose) {
-    const c = S.child;
+    let c = S.child;
+    const start = S.obStart = startPlan(c); // until its own «Rahmat» is closed, a refresh does not take this window away
     S.ob = window.Obuna.show({
-      el: $('v-obuna'), child: c.name, state: c.obuna, img: OB_IMG, haptic, openLink,
+      el: $('v-obuna'), child: c ? c.name : '', state: c ? c.obuna : guestState(), img: OB_IMG, haptic, openLink,
       order: (plan) => api('obuna_order', { child: c.id, plan }),
       check: async () => (await api('obuna_state', { child: c.id })).obuna,
+      ...(start ? {
+        ask: async ({ name, age }) => { // the child is saved, the window stays
+          const r = await api('onboard', { child_name: name, age }), d = await api('state');
+          S.data = d; c = S.child = d.children.find((k) => k.id === r.child) || d.children[0]; store.set('sa_child', c.id);
+          return { child: c.name, state: c.obuna };
+        },
+        film: S.data.start_free ? () => openLesson(1) : null,
+        member: c ? null : memberSheet,
+      } : {}),
       kids: S.data.children.map((k) => ({ id: k.id, name: k.name })),
-      onKid: (id) => { S.child = S.data.children.find((k) => k.id === id) || S.child; store.set('sa_child', S.child.id); $('v-obuna').hidden = true; S.ob = null; renderAll(); wakeOrSleep(false); },
+      onKid: (id) => { S.obStart = false; S.child = S.data.children.find((k) => k.id === id) || S.child; store.set('sa_child', S.child.id); $('v-obuna').hidden = true; S.ob = null; renderAll(); wakeOrSleep(false); },
       trial: { som: S.data.price, open: toTrial },
-      onClose, onOpened: () => { $('v-obuna').hidden = true; S.ob = null; $('app').hidden = false; refresh(); },
+      onClose, onOpened: async (st, go) => {
+        if (!S.obStart) { $('v-obuna').hidden = true; S.ob = null; $('app').hidden = false; refresh(); return; }
+        for (let i = 0; i < 4 && !online(S.child); i++) { if (i) await new Promise((r) => setTimeout(r, 1500)); await refresh(); } // the window stays until the answer says that the month is open
+        S.obStart = false; $('v-obuna').hidden = true; S.ob = null; setTab('home'); if (go === 'demo' && online(S.child)) demoDay();
+      },
     });
     $('v-obuna').hidden = false;
     window.scrollTo(0, 0);
   }
+  // Already in the course: the family is found by the parent's phone, or by the code from the administrator.
+  function memberSheet() {
+    const body = sheet('Kurs o‘quvchisi', `<p class="muted">Kursga yozilgan raqamingizni ulang. Farzandingiz shu yerda chiqadi, qayta to‘lash shart emas.</p>
+      <button class="btn coral" type="button" data-m="phone">Raqamni ulash</button><button class="btn line" type="button" data-m="code">Administrator kodi bor</button>`);
+    body.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-m]'); if (!b) return;
+      if (b.dataset.m === 'code') { openCodeSheet(); return; }
+      S.afterPhone = () => { closeAllSheets(); if (!S.child) toast('Bu raqam bilan o‘quvchi topilmadi. Operatorga yozing.'); };
+      askPhone(b);
+    });
+  }
   function obunaGate() {
-    const shut = obShut(S.child) && S.tab !== 'staff';
+    const shut = (obShut(S.child) || (S.obStart && S.ob)) && S.tab !== 'staff';
     $('app').hidden = shut;
     $('tabs').hidden = shut && !S.data.role;
-    if (shut) { closeAllSheets(); if (!S.ob) obunaWindow(null); else $('v-obuna').hidden = false; } else if (!S.obPrepay) { $('v-obuna').hidden = true; if (S.ob) { S.ob.stop(); S.ob = null; } }
+    if (shut) { if (S.ob === null || S.ob === undefined) closeAllSheets(); if (!S.ob) obunaWindow(null); else $('v-obuna').hidden = false; } else if (!S.obPrepay) { $('v-obuna').hidden = true; if (S.ob) { S.ob.stop(); S.ob = null; } }
     return shut;
   }
   function obunaPrepay() {
@@ -1795,11 +1918,12 @@ a{color:var(--coral-t)}
       try { history.replaceState(null, '', location.pathname + (rest.toString() ? `?${rest}` : '') + location.hash); } catch (e) {}
     }
     S.tab = ['lessons', 'wallet', 'profile', 'staff'].includes(go) ? go : d.role && !d.children.length ? 'staff' : 'home';
-    if (go === 'book') S.obTrial = true;
+    if (go === 'book' && !startPlan(S.child)) S.obTrial = true;
     renderAll(); setTab(S.tab);
     DARS.sync(() => { if (S.child) renderHome(); if (S.tab === 'lessons') renderLessons(); });
     // «📅 Kunni tanlash» in a bot message opens the lesson days at once.
-    if (go === 'book' && S.child && d.me.phone && (S.child.status === 'new' || needsDay(S.child))) openSlots(null);
+    if (go === 'book' && S.child && online(S.child) && needsDay(S.child)) demoDay();
+    else if (go === 'book' && S.child && !startPlan(S.child) && d.me.phone && (S.child.status === 'new' || needsDay(S.child))) openSlots(null);
     // Back from the trainer: ?dz=1&stars=N&pts=M celebrates the new points once.
     const backStars = Number(Q.get('stars')), backPts = Number(Q.get('pts')), backLevel = Q.get('up') === '1';
     if (Q.has('dz')) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }
@@ -1844,7 +1968,9 @@ const plans = [Q.has('held') ? { id: 'oy', days: 30, som: 201000, then: 300000, 
       settings: { card: { number: '', holder: '' }, center: { address: 'Farg‘ona (namuna manzil)', landmark: '', map_url: '' }, prices: { price: 99000, course_price: 600000 }, discounts: [{ until: '2026-12-01T00:00:00+05:00', pct: 20, name: 'Qorbo‘ron' }], referral: { inviter_coins: 500, friend_discount: 20000 }, bot: 'SuperIntellektBot' },
       staff: [{ telegram_id: 11, name: 'Zarina ustoz', username: 'zarina_t', status: 'active', role: 'teacher' }, { telegram_id: 12, name: 'Akmal', username: null, status: 'pending', role: 'teacher' }],
     };
-    const fresh = ['guest', 'new'].includes(MOCK_AS);
+    if (MOCK_AS === 'start') { m.kids = []; m.bookings = []; m.start = { som: 99000, days: 30, free: !Q.has('nofilm') }; }
+    if (MOCK_AS === 'online') { Object.assign(kid, { points: 10, streak: 0, rank: null, month_points: 10, access_until: iso(now + 29.6 * 24 * H), online_until: iso(now + 29.6 * 24 * H) }); m.bookings = []; }
+    const fresh = ['guest', 'new', 'start'].includes(MOCK_AS);
     const rc = (no, amount, method, purpose, at) => ({ no, code: 'ABCDEFGH23', url: 'https://platform770uz-dev.github.io/yba-kvitansiya/v.html?c=ABCDEFGH23', paid_at: at, payer: 'Dilnoza Karimova', child: 'Ali', purpose, amount, method, footer: 'Bu toʻlov kvitansiyasi. Davlat soliq xizmatining fiskal cheki emas.' });
     m.rc = rc;
     m.phone = !fresh;
@@ -1866,6 +1992,9 @@ const plans = [Q.has('held') ? { id: 'oy', days: 30, som: 201000, then: 300000, 
     m.families = [{ parent_id: 22, parent: 'Nodira', phone: '+998900000001', balance: -381000, trial_due: 0, children: [{ id: 'c2', name: 'Madina', age: 8, status: 'student' }] }, { parent_id: 21, parent: 'Kamola', phone: '+998900000005', balance: 0, trial_due: 1, children: [{ id: 'c3', name: 'Sardor', age: 11, status: 'new' }] }];
     return m;
   }
+  function weekend() {
+    const out = []; for (let i = 0; out.length < 2; i++) { const d = new Date(Date.now() + TZ + i * 86400000), at = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 10, 30); if ([0, 6].includes(d.getUTCDay()) && at > Date.now() + 1800000) out.push(new Date(at).toISOString()); } return out;
+  }
   function mockApi(action, b) {
     if (!M) M = mockInit();
     const ok = (x) => JSON.parse(JSON.stringify(Object.assign({ ok: true }, x)));
@@ -1873,8 +2002,11 @@ const plans = [Q.has('held') ? { id: 'oy', days: 30, som: 201000, then: 300000, 
     const fail = (code) => { const e = new Error(code); e.code = code; throw e; };
     const nowIso = new Date().toISOString();
     switch (action) {
+      case 'obuna_state': if (M.start && kid.status !== 'student') { // «Onlayn oy»: paid on the second look
+        if (M.obAsk !== undefined && ++M.obAsk > 1) { const until = new Date(Math.floor((Date.now() + 30 * 86400000) / 86400000) * 86400000 + 19 * 3600000).toISOString(); Object.assign(kid, { status: 'trial', open: true, access_until: until, online_until: until, points: 10, month_points: 10, obuna: null }); M.balance = 99000; return ok({ obuna: { phase: 'paid', open: true, until, start: true } }); }
+        return ok({ obuna: kid.obuna }); }
+        if (M.obAsk !== undefined && ++M.obAsk > 1) { const d = b.days || 30; Object.assign(kid, { open: true, obuna: { ...kid.obuna, phase: 'paid', open: true, until: new Date(Date.now() + d * 86400000).toISOString() } }); } return ok({ obuna: kid.obuna || null });
       case 'obuna_order': M.obAsk = 0; return ok({ order: 1, url: 'https://example.org/namuna' });
-      case 'obuna_state': if (M.obAsk !== undefined && ++M.obAsk > 1) { const d = b.days || 30; Object.assign(kid, { open: true, obuna: { ...kid.obuna, phase: 'paid', open: true, until: new Date(Date.now() + d * 86400000).toISOString() } }); } return ok({ obuna: kid.obuna || null });
       case 'obuna_list': case 'obuna_defer': case 'obuna_grant': case 'obuna_undo': {
         const D = 86400000; if (!M.ob) M.ob = [{ child: 'c1', name: 'Ali', until: null, open: false, last: null }, { legacy: 'l2', name: 'Madina', until: new Date(Date.now() + 9 * D).toISOString(), open: true, last: { id: 1, days: 30, source: 'payme', amount: 600000 } }];
         const p = M.ob.find((x) => (b.child ? x.child === b.child : x.legacy === b.legacy));
@@ -1883,26 +2015,27 @@ const plans = [Q.has('held') ? { id: 'oy', days: 30, som: 201000, then: 300000, 
         if (action === 'obuna_undo') Object.assign(M.ob[0], { open: false, until: null, last: null });
         return ok({ people: M.ob, settings: { enabled: true, free_until: '2027-01-06T00:00:00+05:00', defer_days: 5, plans: [{ id: 'oy', days: 30, som: 600000 }] } });
       }
-      case 'state': return ok({ me: { id: 1, name: 'Dilnoza Karimova', first: 'Dilnoza', phone: M.phone }, role: M.role, children: M.kids, bookings: M.bookings, referral: M.kids.length ? { code: 'JBQGW3', link: 'https://t.me/SuperIntellektBot?start=r_JBQGW3', invited: 2, paid: 1, coins: 500, friend_discount: 20000 } : null, money: { balance: M.balance }, unread: M.notices.filter((n) => !n.read_at).length, pending: M.pending, card: M.card, price: 99000, center: M.settings.center, prices: M.settings.prices, bot: 'SuperIntellektBot', levels: [0, 150, 350, 600, 900], level_names: SKILLS.map((s) => s[1]), coin_som: 100, discount_max_pct: 10, month_cap: 60000, now: nowIso });
+      case 'state': return ok({ me: { id: 1, name: 'Dilnoza Karimova', first: 'Dilnoza', phone: M.phone }, role: M.role, children: M.kids, bookings: M.bookings, referral: M.kids.length ? { code: 'JBQGW3', link: 'https://t.me/SuperIntellektBot?start=r_JBQGW3', invited: 2, paid: 1, coins: 500, friend_discount: 20000 } : null, money: { balance: M.balance }, unread: M.notices.filter((n) => !n.read_at).length, pending: M.pending, card: M.card, price: 99000, center: M.settings.center, prices: M.settings.prices, start: M.kids.length ? null : M.start || null, start_free: !!(M.start && M.start.free), operator: 'example', bot: 'SuperIntellektBot', levels: [0, 150, 350, 600, 900], level_names: SKILLS.map((s) => s[1]), coin_som: 100, discount_max_pct: 10, month_cap: 60000, now: nowIso });
       case 'onboard': {
         if (!String(b.child_name || '').trim() || !b.age) fail('child');
         const id = `c${M.kids.length + 1}`;
-        M.kids.push({ id, name: String(b.child_name).trim(), age: b.age, bear: 'Super Ayiq', status: 'new', open: false, access_until: null, points: 0, level: 1, level_name: 'Gapiradi', next: 150, prev: 0, streak: 0, dz_today: null, month_points: 0, b2b_points: 300, coins: 0, coins_som: 0, discount: 0, rank: null, league: 'week' });
+        M.kids.push({ id, name: String(b.child_name).trim(), age: b.age, bear: 'Super Ayiq', status: 'new', open: false, access_until: null, points: 0, level: 1, level_name: 'Gapiradi', next: 150, prev: 0, streak: 0, dz_today: null, month_points: 0, b2b_points: 300, coins: 0, coins_som: 0, discount: 0, rank: null, league: 'week', obuna: M.start ? { phase: 'closed', open: false, fresh: true, had: false, until: null, operator: 'example', plans: [{ id: 'start', days: 30, som: 99000, start: true }] } : undefined });
         return ok({ child: id });
       }
       case 'contact': M.phone = true; return ok({ phone: true });
       case 'redeem': if (String(b.code || '').length !== 6) fail('code'); return ok({ redeemed: true });
-      case 'slots': return ok({ slots: Q.has('nolessons') ? [] : [{ id: 'l1', starts_at: M.lessons[0].starts_at, duration_min: 60, free: 5, title: 'Kamera oldida birinchi qadam' }, { id: 'l3', starts_at: new Date(Date.now() + 74 * 3600000).toISOString(), duration_min: 60, free: 8, title: 'Kamera oldida birinchi qadam' }] });
+      case 'slots': if (M.start || online(kid)) return ok({ slots: weekend().map((at, i) => ({ id: `w${i}`, starts_at: at, duration_min: 60, free: 8 - i * 2, title: 'Kamera oldida birinchi qadam' })) });
+        return ok({ slots: Q.has('nolessons') ? [] : [{ id: 'l1', starts_at: M.lessons[0].starts_at, duration_min: 60, free: 5, title: 'Kamera oldida birinchi qadam' }, { id: 'l3', starts_at: new Date(Date.now() + 74 * 3600000).toISOString(), duration_min: 60, free: 8, title: 'Kamera oldida birinchi qadam' }] });
       case 'book': {
-        const k = M.kids.find((x) => x.id === b.child); const at = b.lesson === 'l3' ? Date.now() + 74 * 3600000 : Date.parse(M.lessons[0].starts_at);
+        const k = M.kids.find((x) => x.id === b.child); const at = /^w\d$/.test(b.lesson) ? Date.parse(weekend()[Number(b.lesson[1])]) : b.lesson === 'l3' ? Date.now() + 74 * 3600000 : Date.parse(M.lessons[0].starts_at);
         const prepaid = k.status === 'trial' && !M.bookings.some((x) => x.child_id === k.id && !['expired', 'cancelled'].includes(x.status));
         const until = new Date(at + 60 * 60000 + 48 * 3600000).toISOString();
         M.bookings = M.bookings.filter((x) => x.child_id !== k.id);
         M.bookings.unshift({ code: 'N7Q2X', child: k.name, child_id: k.id, status: prepaid ? 'paid' : 'pending_payment', hold_until: prepaid ? null : new Date(Date.now() + 2 * 3600000).toISOString(), access_until: prepaid ? until : null, lesson: { starts_at: new Date(at).toISOString(), duration_min: 60 }, can_move: true, want_main: false, report: null, offer: {} });
-        if (prepaid) Object.assign(k, { open: true, access_until: until });
+        if (prepaid && !k.online_until) Object.assign(k, { open: true, access_until: until });
         return ok({ booking: { code: 'N7Q2X' }, price: 99000, paid: prepaid });
       }
-      case 'move': { const x = M.bookings.find((y) => y.code === b.code); if (x) x.lesson = { starts_at: new Date(Date.now() + 74 * 3600000).toISOString(), duration_min: 45 }; return ok({}); }
+      case 'move': { const x = M.bookings.find((y) => y.code === b.code); if (x) x.lesson = /^w\d$/.test(b.lesson) ? { starts_at: weekend()[Number(b.lesson[1])], duration_min: 60 } : { starts_at: new Date(Date.now() + 74 * 3600000).toISOString(), duration_min: 45 }; return ok({}); }
       case 'pay_check': {
         if (!String(b.image || '').startsWith('data:image/')) fail('image');
         if (b.purpose === 'trial') M.bookings.forEach((x) => { if (x.status === 'pending_payment') x.status = 'check_sent'; });
