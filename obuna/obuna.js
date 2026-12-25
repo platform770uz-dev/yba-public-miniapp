@@ -4,7 +4,7 @@
      Obuna.show({ el, child, state, order, check, openLink, img, kids, onKid, trial, onClose, onOpened, haptic })
        el        the element it fills; everything in it is replaced
        child     the child's name; state = what the server says: { phase, open, until, had, deferred, operator, plans: [{
-                 id, days, som }] }; deferred: the operator has let the family pay some days later
+                 id, days, som, then, to }] }; deferred: the operator has let the family pay some days later
        order     async (planId) => ({ url })          the Payme page of one payment
        check     async () => state                    asked while a payment is awaited and when the app is seen again
        openLink  (url, 'pay' | 'card' | 'operator')
@@ -225,7 +225,7 @@ void main(){vec2 q=V.xy+p*V.zw;
       return `${pic()}<div class="ob-b">
         <div><h1>${title}</h1><p class="s" style="margin-top:8px">${lead}</p></div>
         <div class="ob-pl${plans.length < 2 ? ' one' : ''}" role="radiogroup" aria-label="Muddat">${plans.map((p) => `<button type="button" role="radio" aria-checked="${p.id === v.plan}" class="${p.id === v.plan ? 'on' : ''}" data-plan="${esc(p.id)}">
-          <span class="d">${p.days} kun</span><b>${sum(p.som)} <small>soʻm</small></b><span class="n">Ikkala bot ham ochiladi</span></button>`).join('')}</div>
+          <span class="d">${p.then ? 'Birinchi oy' : `${p.days} kun`}</span><b>${sum(p.som)} <small>soʻm</small></b><span class="n">${p.then ? `${p.days} kun, ikkala bot. ${esc(lastDay(p.to))}gacha, keyin ${sum(p.then)} soʻm` : 'Ikkala bot ham ochiladi'}</span></button>`).join('')}</div>
         <button type="button" class="go" data-a="pay" ${v.busy ? 'disabled' : ''}>${v.busy ? 'Ochilmoqda…' : 'Payme orqali toʻlash'}</button>
         <div class="ob-w"><button type="button" data-a="qr">${I.qr}QR kod</button><button type="button" data-a="card">${I.card}Karta bilan</button></div>
         ${errBox()}${waitBox()}

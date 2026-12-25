@@ -308,7 +308,7 @@ a{color:var(--coral-t)}
 <nav class="tabs" id="tabs" hidden><div id="tabRow"></div></nav>
 <div class="toast" id="toast"></div>
 
-<script src="../obuna/obuna.js?v=4"></script>
+<script src="../obuna/obuna.js?v=5"></script>
 <script>
 (() => {
   'use strict';
@@ -1829,7 +1829,7 @@ a{color:var(--coral-t)}
 const plans = [{ id: 'oy', days: 30, som: 600000 }], shut = MOCK_AS === 'closed';
       Object.assign(kid, { status: 'student', access_until: null, open: !shut, obuna: { phase: MOCK_AS, open: !shut, had: true, until: iso(now + (shut ? -5 : 47) * H), operator: 'example', defer_days: 5, deferred: /defer/.test(location.search), plans } });
     }
-    if (MOCK_AS === 'fresh') Object.assign(kid, { status: 'new', open: false, access_until: null, points: 0, month_points: 0, streak: 0, rank: null, obuna: { phase: 'closed', open: false, fresh: true, had: false, until: null, operator: 'example', defer_days: 5, plans: [{ id: 'oy', days: 30, som: 600000 }] } });
+    if (MOCK_AS === 'fresh') Object.assign(kid, { status: 'new', open: false, access_until: null, points: 0, month_points: 0, streak: 0, rank: null, obuna: { phase: 'closed', open: false, fresh: true, had: false, until: null, operator: 'example', defer_days: 5, plans: [Q.has('first') ? { id: 'oy', days: 30, som: 300000, then: 600000, to: '2027-01-01T00:00:00+05:00' } : { id: 'oy', days: 30, som: 600000 }] } });
     if (MOCK_AS === 'student') Object.assign(kid, { status: 'student', access_until: null, points: 412, level: 3, level_name: 'Video oladi', next: 600, prev: 350, month_points: 236, coins: 650, coins_som: 65000, discount: 60000, rank: 4, league: 'month' });
     const booking = { code: 'K7M2Q', child: 'Ali', child_id: 'c1', status: MOCK_AS === 'expired' ? 'attended' : 'paid', hold_until: null, access_until: kid.access_until, lesson: { starts_at: iso(MOCK_AS === 'expired' ? past - 48 * H : lessonAt), duration_min: 45 }, can_move: MOCK_AS !== 'expired', want_main: false, report: MOCK_AS === 'expired' ? { ratings: { nutq: 4, kamera: 3, matematika: 5 }, comment: 'Tez aytishni zo‘r aytdi' } : null, offer: { course: 600000, pct: 20, season: 'Qorbo‘ron', after: 480000, credit: MOCK_AS === 'expired' ? 0 : 99000, final: 381000, until: MOCK_AS === 'expired' ? null : kid.access_until } };
     const m = {
