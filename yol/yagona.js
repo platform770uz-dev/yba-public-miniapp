@@ -10,6 +10,7 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const S = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const P = {
+    up: '<path d="M21 4 3 11l6 3 3 6 9-16ZM9 14l4-3"/>',
     ok: '<path d="M5 12.5l4.500 4.500L19 7.500"/>', no: '<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>', star: '<path d="M12 3.200l2.600 5.600 6.100.7-4.500 4.200 1.200 6L12 16.800l-5.400 2.900 1.200-6-4.500-4.200 6.100-.7z" fill="currentColor"/>',
     paw: '<ellipse cx="12" cy="16" rx="4.600" ry="3.700" fill="currentColor"/><ellipse cx="5.800" cy="10.500" rx="1.500" ry="2" fill="currentColor"/><ellipse cx="9.800" cy="6.900" rx="1.500" ry="2.100" fill="currentColor"/><ellipse cx="14.200" cy="6.900" rx="1.500" ry="2.100" fill="currentColor"/><ellipse cx="18.200" cy="10.500" rx="1.500" ry="2" fill="currentColor"/>',
     day: '<rect x="4" y="5.500" width="16" height="15" rx="3"/><path d="M4 10.500h16M8.500 3.500v4M15.500 3.500v4"/>', cash: '<rect x="3" y="6.500" width="18" height="11" rx="2.500"/><circle cx="12" cy="12" r="2.500"/>', gift: '<rect x="4" y="9" width="16" height="11.500" rx="2"/><path d="M4 13.500h16M12 9v11.500M12 9C9.500 9 7 8 7.500 5.800S11 4.500 12 9c1-4.500 4-5.400 4.500-3.200S14.500 9 12 9z"/>',
@@ -49,7 +50,7 @@
         ${Y().stairs({ at: o.level, w: 27, pose: o.state === 'up' ? 'giggle' : 'blink', set: o.skills.map((x) => S(P[x[0]])), h: [0, 20, 29, 38, 47, 56], fw: 15, fy: 4, say: o.state === 'up' ? 'Zo‘r!' : 'Zzz...', over: 1 })}<div class="z-floor"></div>
         <div class="ft"><button type="button" class="z-ink${o.dz.lock ? ' o' : ''}" id="dzBtn"><span><b>${o.dz.t}</b><small>${o.dz.s}</small></span>${S(P[o.dz.icon])}</button></div></div>
       ${o.mid || ''}${o.math ? `<button type="button" class="u-mt z4" id="mathBtn">${S(P.calc)}<span><b>Matematika</b><small>${o.math}</small></span>${S('<path d="M9 5l7 7-7 7"/>')}</button>` : ''}
-      <div class="z-tl">${o.tiles.map(([k, c, ico, t, s, attr]) => `<button type="button" class="z${c}" ${attr || `data-qa="${k}"`}>${S(P[ico])}<span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div></div>${o.body || ''}`;
+      <div class="z-tl">${o.tiles.map(([k, c, ico, t, s, attr]) => `<button type="button" class="z${c}" ${attr || `data-qa="${k}"`}>${S(P[ico])}<span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div>${o.reel || ''}</div>${o.body || ''}`;
   }
   // the head of a screen: its name beside who it is about, standing on the black line
   const head = (t, s, who) => `<div class="z u-hd${who ? '' : ' no'}"><div class="tt"><h1>${t}</h1>${s ? `<p>${s}</p>` : ''}</div>${who == null || who === '' ? '' : `<div class="wh">${typeof who === 'number' ? Y().boy(who) : Y().bear(who)}</div>`}</div>`;
@@ -68,5 +69,17 @@
     <div class="bd"><h1 role="status">${o.h}</h1><p>${o.p}</p>${o.task ? `<div class="u-task z5">${S(P.film)}<span><b>Endi navbat senga!</b>${esc(o.task)}</span></div>` : ''}
     ${o.ok ? '<button class="z-ink" type="button" data-a="back">Tayyor</button>' : '<button class="z-ink" type="button" data-a="again">Videoni qayta ko‘rish</button><button class="z-ink o" type="button" data-a="retry">Testni qayta topshirish</button>'}
     <details class="z-rv"><summary>Savollar</summary><ul>${o.list.map((q, k) => `<li class="${o.marks[k] ? 'v' : 'x'}"><b>${esc(q)}</b></li>`).join('')}</ul></details></div></div>`;
-  window.Yagona = { on, home, head, money, podium, row, quiz, result, icon: i, swap };
+  /* «Oyning eng yaxshi roligi». o: { som, max, until, left, mine [{ n, at, m }], last { label, name, avg } } */
+  const MK = ['Nutq', 'Kadr', 'Montaj'], one = (n) => (Math.round(n * 10) / 10).toFixed(1).replace('.', ','), mean = (m) => (m[0] + m[1] + m[2]) / 3;
+  const marks = (m) => `<div class="u-mk">${MK.map((t, k) => `<div><p><small>${t}</small><b>${m[k]}</b></p><i class="z${[1, 2, 3][k]}"><u style="width:${m[k] * 20}%"></u></i></div>`).join('')}</div>`;
+  const reelBest = (l) => Math.max(0, ...l.filter((x) => x.m).map((x) => mean(x.m)));
+  const reelCard = (o) => { const b = reelBest(o.mine), w = o.mine.filter((x) => !x.m).length; return `<div class="z"><button type="button" class="z-prz u-rl" id="reelBtn"><img src="${BASE}b-bloger.webp" alt=""><div><small>Har oy</small><b>Eng yaxshi rolik: ${sum(o.som)} so‘m</b><span>${b ? `Eng yaxshi bahosi ${one(b)}${w ? `, yana ${w} tasini ustoz ko‘ryapti` : ''}` : w ? 'Rolik ustozda, bahosi shu yerga chiqadi' : 'Rolik yuboring, ustoz baho beradi'}</span></div></button></div>`; };
+  const reelRow = (x, day) => `<div class="u-rr"><div class="hd"><span><b>№${x.n}</b><small>${day(x.at)}</small></span>${x.m ? `<strong>${one(mean(x.m))}</strong>` : `<em>${S(P.wait)}Ustoz ko‘ryapti</em>`}</div>${x.m ? marks(x.m) : ''}</div>`;
+  const reelSheet = (o, day) => `<div class="z u-rs2"><div class="u-hd"><div class="tt"><h1>${sum(o.som)} so‘m</h1><p>Oyning eng yaxshi roligi uchun</p></div><div class="wh">${Y().boy(5)}</div></div>
+    <ol class="u-st">${[[P.film, 3, 'Rolik oling', 'Telefon tik, 60 soniyagacha'], [P.up, 4, 'Botga yuboring', 'Tugmani bossangiz, bot chatida video so‘raydi'], [P.star, 2, 'Ustoz baholaydi', 'Nutq, kadr va montajga 1 dan 5 gacha']].map(([ic, c, t, d]) => `<li><i class="z${c}">${S(ic)}</i><span><b>${t}</b>${d}</span></li>`).join('')}</ol>
+    <button type="button" class="z-ink" id="reelGo"${o.left ? '' : ' disabled'}>${o.left ? 'Rolik yuborish' : 'Bu oy hammasi yuborildi'}</button>
+    <p class="nt">${day(o.until, 1)} oxirigacha${o.left ? `, bu oy yana ${o.left} ta yuborsa bo‘ladi` : ''}. O‘rtacha bahosi eng yuqori bola yutadi, g‘olib bitta.</p>
+    ${o.mine.length ? `<h3>Yuborilganlar</h3>${o.mine.slice().reverse().map((x) => reelRow(x, day)).join('')}` : ''}
+    ${o.last ? `<div class="u-lw">${S(P.cup)}<span>${esc(o.last.label)[0].toUpperCase()}${esc(o.last.label).slice(1)} g‘olibi: <b>${esc(o.last.name)}</b>, bahosi ${one(o.last.avg)}</span></div>` : ''}</div>`;
+  window.Yagona = { on, reelCard, reelSheet, marks, one, home, head, money, podium, row, quiz, result, icon: i, swap };
 })();

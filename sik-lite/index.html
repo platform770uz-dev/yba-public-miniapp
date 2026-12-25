@@ -335,7 +335,7 @@ a{color:var(--coral-t)}
   const MOCK_AS = Q.get('mock') || '';
   const API = 'https://uzivivmrixstxjvzkksz.supabase.co/functions/v1/sik-lite/api/';
   const TRAINER = '../tez-aytish/';
-  const MASHQ = '../mashq/mashq.js?v=2', YOL = '../yol/yol.js?v=5';
+  const MASHQ = '../mashq/mashq.js?v=2', YOL = '../yol/yol.js?v=6';
   const QR_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
 
   const $ = (id) => document.getElementById(id);
@@ -418,6 +418,7 @@ a{color:var(--coral-t)}
 
   // ---------- API ----------
   const ERR = {
+    closed: 'Rolik yuborish onlayn oy va kurs o‘quvchilari uchun ochiq.', month: 'Bu oy 4 ta rolik yuborildi. Yangisi 1-sanadan.', bot: 'Bot sizga yoza olmadi. Botni ochib, /start bosing.', done: 'Bu oyning g‘olibi allaqachon belgilangan.',
     init_data: 'Ilovani bot ichidan oching.', origin: 'Ilovani bot ichidan oching.', forbidden: 'Bu amal uchun ruxsat yo‘q.',
     balance: 'Balans yetarli emas.', discount_max: 'Chegirma bir oyda kurs narxining 10% idan oshmaydi.',
     has_bookings: 'Bu darsga yozilganlar bor — avval ularni boshqa kunga o‘tkazing.', too_early: 'Belgilash dars boshlanishiga 30 daqiqa qolganda ochiladi.',
@@ -858,7 +859,7 @@ a{color:var(--coral-t)}
       dz = `<button class="dz" id="dzBtn" type="button"><span><b>${esc(c.name)} · bugungi vazifa</b><span class="s">1 tez aytish · 30 soniya · +5…8 ball</span></span><span class="mic">${ic('mic')}</span></button>`;
     }
     if (online(c)) { (way() ? renderWayHome : renderOnline)(c, dz); return; }
-    if (uni()) el.innerHTML = window.Yagona.home({ name: c.name, level: c.level, skills: SKILLS, need, strip: window.Obuna.strip(c.obuna), state: c.open && c.dz_today ? 'up' : 'sleep', mid: isNew ? trialFlowHtml(c) : '', body: isNew ? '' : lessonCard(c), math: c.open && mathOn() ? mathText(c) : '',
+    if (uni()) el.innerHTML = window.Yagona.home({ name: c.name, level: c.level, skills: SKILLS, need, strip: window.Obuna.strip(c.obuna), state: c.open && c.dz_today ? 'up' : 'sleep', mid: isNew ? trialFlowHtml(c) : '', body: isNew ? '' : lessonCard(c), math: c.open && mathOn() ? mathText(c) : '', reel: reelInfo(c) ? window.Yagona.reelCard(reelInfo(c)) : '',
       dz: !c.open ? { t: 'Super Ayiq uxlayapti', s: c.status === 'trial' ? (needsDay(c) ? 'Sinov darsi kunini tanlang' : 'Asosiy kursda davom etamiz') : (S.data.pending || []).length ? 'To‘lov tekshirilmoqda' : 'To‘lovdan keyin uyg‘onadi', icon: 'lock', lock: 1 }
         : c.dz_today ? { t: `Bugun bajarildi, +${c.dz_today.points} ball`, s: c.dz_today.stars < 3 ? `${c.dz_today.stars} ta yulduz. Yana urinib ko‘ring` : '3 ta yulduz. Ertaga yangisi', icon: c.dz_today.stars < 3 ? 'mic' : 'ok' } : { t: 'Bugungi tez aytish', s: '30 soniya, 8 ballgacha', icon: 'mic' },
       tiles: [['', 3, 'film', 'Video darslar', lessonNext() ? `${lessonNext().n}-darsni ko‘ring` : 'Hammasi ko‘rildi', 'data-tab-go="lessons"'], ['rating', 2, 'cup', 'Reyting', c.rank ? `Hozir ${c.rank}-o‘rin` : 'O‘rningizni ko‘ring'], ['b2b', 4, 'case', 'Buyurtmalar', `Bu oy ${c.month_points} / ${c.b2b_points} ball`], ['invite', 5, 'gift', 'Do‘st taklifi', `+${S.data.referral ? S.data.referral.coins : 500} tanga`]] });
@@ -883,6 +884,7 @@ a{color:var(--coral-t)}
       ${isNew ? '' : lessonCard(c)}`;
     bindTrialFlow();
     $('dzBtn').addEventListener('click', onDz);
+    bindReel();
     if ($('mathBtn')) $('mathBtn').addEventListener('click', () => { haptic('light'); openYol('math'); });
     if ($('walletCard')) $('walletCard').addEventListener('click', () => setTab('wallet'));
     if ($('shopBtn')) $('shopBtn').addEventListener('click', openShop);
@@ -961,8 +963,8 @@ a{color:var(--coral-t)}
     const done = LESSONS.filter((x) => x.src && lessonState(x) === 'done').length;
     el.innerHTML = window.Yol.home({ child: c.id, name: c.name, film: l ? (lessonState(l) === 'test' ? 'Test qoldi' : `${l.n}-darsni ko‘ring`) : `${done} ta dars tugadi`, tw: tw ? `${tw} / 20 ta aytildi` : '20 ta, ustoz ovozi bilan',
       dz: c.dz_today ? `Bugun bajarildi, +${c.dz_today.points} ball` : '1 ta tez aytish, +8 ballgacha', math: mathOn() ? mathText(c) : '', off: day ? 'Kunini tanlang' : L && Date.parse(L.starts_at) > Date.now() ? fmtWhen(L.starts_at) : 'Kurs haqida' })
-      + lessonCard(c) + `<div class="qa"><button type="button" data-qa="rating"><i>${ic('trophy')}</i>Reyting</button><button type="button" data-qa="invite"><i>${ic('invite')}</i>Taklif</button></div>`;
-    if (S.wayUn) S.wayUn(); S.wayUn = window.Yol.blink(el);
+      + (reelInfo(c) ? window.Yagona.reelCard(reelInfo(c)) : '') + lessonCard(c) + `<div class="qa"><button type="button" data-qa="rating"><i>${ic('trophy')}</i>Reyting</button><button type="button" data-qa="invite"><i>${ic('invite')}</i>Taklif</button></div>`;
+    bindReel(); if (S.wayUn) S.wayUn(); S.wayUn = window.Yol.blink(el);
     el.querySelectorAll('[data-door]').forEach((x) => x.addEventListener('click', () => { haptic('light'); ({ test: () => openYol('level'), day: () => openYol('day'), math: () => openYol('math'), lessons: () => setTab('lessons'), tw: () => openMashq('tw'), dz: onDz, off: openOffline })[x.dataset.door](); }));
     el.querySelectorAll('[data-qa]').forEach((x) => x.addEventListener('click', () => ({ invite: openReferral, rating: openRating })[x.dataset.qa]()));
     bindLesson();
@@ -1244,6 +1246,16 @@ a{color:var(--coral-t)}
       ${uni() && r.top.length ? window.Yagona.podium(r.top) : ''}<div class="list">${uni() && r.top.length ? r.top.slice(3).map(window.Yagona.row).join('') : r.top.length ? r.top.map((x) => `<div class="it ${x.me ? 'me' : ''}"><div class="t"><b>${x.place}. ${esc(x.name)}${x.me ? ' (siz)' : ''}</b></div><span class="v">${x.points} ball</span></div>`).join('') : '<p class="empty">Hali hech kim ball yig‘magan — birinchi bo‘ling!</p>'}</div>
       ${r.me && r.me.place > 10 ? `<div class="it me"><div class="t"><b>${r.me.place}. ${esc(c.name)} (siz)</b></div><span class="v">${r.me.points} ball</span></div>` : ''}`;
   }
+  // «Oyning eng yaxshi roligi» (S.data.reels): the bot asks for the video in its chat, a teacher marks it there
+  const reelInfo = (c) => { const r = uni() && S.data.reels, m = r && c && r.kids[c.id]; return m ? { ...r, mine: m, left: Math.max(0, r.max - m.length) } : null; };
+  const reelDay = (iso, last) => { const d = loc(last ? new Date(Date.parse(iso) - 3600000).toISOString() : iso); return `${d.getUTCDate()}-${MONTHS[d.getUTCMonth()]}`; };
+  const bindReel = () => { const b = $('reelBtn'); if (b) b.addEventListener('click', () => { haptic('light'); openReels(); }); };
+  function openReels() {
+    const c = S.child, o = reelInfo(c); if (!o) return;
+    const body = sheet('Oyning roligi', window.Yagona.reelSheet(o, reelDay)), go = body.querySelector('#reelGo');
+    go.addEventListener('click', async () => { haptic('medium'); if (await busy(go, () => api('reel_ask', { child: c.id }))) reelAsked(c); });
+  }
+  function reelAsked() { toast('Bot chatida video so‘radi'); setTimeout(() => { try { if (tg && tg.initData) tg.close(); } catch (e) { /* stays open */ } }, 900); }
   function openB2B() {
     const c = S.child; if (!c) return;
     const pct = Math.min(100, Math.round((c.month_points / c.b2b_points) * 100));
@@ -1379,12 +1391,12 @@ a{color:var(--coral-t)}
   }
 
   // ---------- staff (Boshqaruv) ----------
-  const STAFF_TABS = { owner: ['lessons', 'payments', 'obuna', 'families', 'coins', 'rating', 'settings', 'people'], admin: ['lessons', 'payments', 'obuna', 'families', 'coins', 'rating'], teacher: ['lessons'] };
-  const STAFF_LABEL = { lessons: 'Darslar', payments: 'To‘lovlar', obuna: 'Obuna', families: 'Oilalar', coins: 'Tangalar', rating: 'Reyting', settings: 'Sozlamalar', people: 'Xodimlar' };
+  const STAFF_TABS = { owner: ['lessons', 'payments', 'obuna', 'families', 'coins', 'reels', 'rating', 'settings', 'people'], admin: ['lessons', 'payments', 'obuna', 'families', 'coins', 'reels', 'rating'], teacher: ['lessons', 'reels'] };
+  const STAFF_LABEL = { lessons: 'Darslar', payments: 'To‘lovlar', obuna: 'Obuna', families: 'Oilalar', coins: 'Tangalar', reels: 'Roliklar', rating: 'Reyting', settings: 'Sozlamalar', people: 'Xodimlar' };
   function renderStaff() {
     const v = $('v-staff'), role = S.data.role;
     if (!role) { v.innerHTML = '<p class="empty">Bu bo‘lim faqat xodimlar uchun.</p>'; return; }
-    const tabs = STAFF_TABS[role] || ['lessons'];
+    const tabs = (STAFF_TABS[role] || ['lessons']).filter((t) => t !== 'reels' || (uni() && S.data.reels_on));
     if (!tabs.includes(S.staffTab)) S.staffTab = tabs[0];
     // The teacher's profile is a page of its own (sik-lite/ustoz/, API sik-teacher): the teacher's students and the so'm
     // he has earned; for the owner — every teacher, who teaches whom, payouts.
@@ -1394,7 +1406,7 @@ a{color:var(--coral-t)}
       <div id="staffBody" style="display:flex;flex-direction:column;gap:12px"></div>`;
     $('teacherBtn').addEventListener('click', () => { haptic('light'); location.href = MOCK ? `ustoz/?mock${role === 'owner' ? '=owner' : ''}` : 'ustoz/'; });
     v.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', () => { S.staffTab = b.dataset.st; haptic('light'); renderStaff(); }));
-    ({ lessons: staffLessons, payments: staffPayments, obuna: staffObuna, families: staffFamilies, coins: staffCoins, rating: staffRating, settings: staffSettings, people: staffPeople })[S.staffTab]($('staffBody'));
+    ({ lessons: staffLessons, payments: staffPayments, obuna: staffObuna, families: staffFamilies, coins: staffCoins, reels: staffReels, rating: staffRating, settings: staffSettings, people: staffPeople })[S.staffTab]($('staffBody'));
   }
 
   // Checks waiting for the owner, and the families' so'm balances: cash, the months of the course, refunds.
@@ -1731,6 +1743,25 @@ a{color:var(--coral-t)}
       <div class="box"><h3>Shu hafta · sinov ishtirokchilari</h3><div class="list">${list(r.week)}</div></div>`;
   }
 
+  // The reels of the month: marked in the bot chat; the names are for the owner and the administrator only
+  async function staffReels(el) {
+    el.innerHTML = spinner;
+    const r = await busy(null, () => api('reels'));
+    if (!r) { el.innerHTML = '<p class="empty">Roliklar yuklanmadi</p>'; return; }
+    const Y = window.Yagona, own = S.data.role === 'owner', see = S.data.role !== 'teacher';
+    const row = (x, i, win) => `<div class="u-sr"><div class="hd"><em class="u-n">${i + 1}</em><b>${x.name ? `${esc(x.name)} · №${x.n}` : `№${x.n}`}</b><strong>${Y.one(x.avg)}</strong></div>${Y.marks(x.m)}${see ? `<div class="btns"><button class="btn light sm" type="button" data-see="${x.n}">Rolikni ko‘rish</button>${win ? `<button class="btn dark sm" type="button" data-win="${x.n}">G‘olib deb belgilash</button>` : ''}</div>` : ''}</div>`;
+    const won = r.win && r.prev.find((x) => x.n === r.win.n);
+    el.innerHTML = `<div class="box"><h3>Baholash</h3><p>${r.wait ? `${r.wait} ta rolik baho kutmoqda. Video bot chatiga keladi, bolaning ismi ko‘rsatilmaydi.` : 'Hammasi baholangan.'}</p>${r.wait ? '<button class="btn dark" type="button" id="reelJudge">Bot chatida baholash</button>' : ''}</div>
+      <div class="box"><h3>Shu oy</h3><p>Har boladan eng yaxshi bitta rolik. Sovrin ${sum(r.som)} so‘m.</p>${r.top.length ? r.top.map((x, i) => row(x, i)).join('') : '<p class="empty">Hali baholangan rolik yo‘q</p>'}</div>
+      ${r.prev.length ? `<div class="box"><h3>O‘tgan oy (${esc(r.prev_label)})</h3>${r.win ? `<div class="u-lw"><span>G‘olib: <b>${won && won.name ? esc(won.name) : `№${r.win.n}`}</b>. ${r.win.given ? 'Sovrin berildi.' : 'Oilaga xabar ketdi.'}</span></div>${own && !r.win.given ? '<button class="btn dark" type="button" id="reelGiven">Sovrinni berdim</button>' : ''}` : r.prev.slice(0, 3).map((x, i) => row(x, i, own)).join('')}</div>` : ''}`;
+    const on = (q, f) => el.querySelectorAll(q).forEach((b) => b.addEventListener('click', () => { haptic('light'); f(b); }));
+    on('#reelJudge', async (b) => { const x = await busy(b, () => api('reel_next')); if (x) reelSent(x.sent ? 'Video bot chatiga yuborildi' : 'Baholanmagan rolik qolmadi', () => staffReels(el)); });
+    on('[data-see]', async (b) => { if (await busy(b, () => api('reel_show', { n: Number(b.dataset.see) }))) reelSent('Video bot chatiga yuborildi'); });
+    on('[data-win]', async (b) => { const x = r.prev.find((y) => y.n === Number(b.dataset.win)); if (!(await confirmBox(`${x.name} ${r.prev_label} oyining g‘olibimi? Oilaga sovrin haqida xabar boradi: ${sum(r.som)} so‘m.`))) return; const w = await busy(b, () => api('reel_win', { n: x.n })); if (w) { toast(w.told ? 'G‘olib belgilandi, oilaga xabar ketdi' : 'G‘olib belgilandi. Botga yozib bo‘lmadi, oilaga o‘zingiz ayting'); staffReels(el); } });
+    on('#reelGiven', async (b) => { if (await busy(b, () => api('reel_given'))) staffReels(el); });
+  }
+  function reelSent(text) { toast(text); }
+
   async function staffSettings(el) {
     el.innerHTML = spinner;
     const s = await busy(null, () => api('settings'));
@@ -1803,7 +1834,7 @@ a{color:var(--coral-t)}
           return { child: c.name, state: c.obuna };
         },
         film: S.data.start_free ? () => { if (way()) wayStep('film'); openLesson(1); } : null,
-        ...(way() ? { way: window.Yol.pay({ math: mathOn(), child: c ? c.id : 'g', seats: S.data.way.seats, film: 'dars/1.jpg' }), retry: () => { S.ob = null; S.wayPay = false; S.wayAgain = true; obunaGate(); window.scrollTo(0, 0); } } : {}),
+        ...(way() ? { way: window.Yol.pay({ math: mathOn(), reels: !!S.data.reels_on, child: c ? c.id : 'g', seats: S.data.way.seats, film: 'dars/1.jpg' }), retry: () => { S.ob = null; S.wayPay = false; S.wayAgain = true; obunaGate(); window.scrollTo(0, 0); } } : {}),
         member: c ? null : memberSheet,
       } : {}),
       kids: S.data.children.map((k) => ({ id: k.id, name: k.name })),
@@ -1975,6 +2006,9 @@ const plans = [Q.has('held') ? { id: 'oy', days: 30, som: 201000, then: 300000, 
     };
     if (MOCK_AS === 'start') { m.kids = []; m.bookings = []; m.start = { som: 99000, days: 30, free: !Q.has('nofilm') }; }
     if (Q.has('way') && ['start', 'online'].includes(MOCK_AS)) { const d = new Date(now + 5 * H), sat = (6 - d.getUTCDay() + 7) % 7, at = (n) => iso(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + n, 10, 30)); m.way = { seats: [{ starts_at: at(sat || 7), seats: 8, free: 7 }, { starts_at: at((sat || 7) + 1), seats: 8, free: 8 }] }; }
+    const LAST = loc(iso(now)), first = Date.UTC(LAST.getUTCFullYear(), LAST.getUTCMonth() + 1, 1) - 5 * H; // the reels: made-up children
+    m.reels = { som: 100000, max: 4, until: iso(first), kids: { c1: MOCK_AS === 'student' ? [{ n: 12, at: iso(now - 74 * H), m: [4, 3, 5] }, { n: 18, at: iso(now - 3 * H), m: null }] : [] }, last: { label: 'noyabr', name: 'Madina', avg: 14 / 3 } };
+    m.rw = [18, 19, 20]; m.rt = [[14, 'Jasur', [5, 4, 4]], [12, 'Ali', [4, 3, 5]], [9, 'Lola', [4, 4, 3]], [16, 'Sardor', [3, 3, 4]]]; m.rp = [[5, 'Madina', [5, 4, 5]], [3, 'Jasur', [4, 4, 4]], [7, 'Lola', [3, 5, 3]]];
     if (MOCK_AS === 'online') { Object.assign(kid, { points: 10, streak: 0, rank: null, month_points: 10, access_until: iso(now + 29.6 * 24 * H), online_until: iso(now + 29.6 * 24 * H) }); m.bookings = []; }
     const fresh = ['guest', 'new', 'start'].includes(MOCK_AS);
     const rc = (no, amount, method, purpose, at) => ({ no, code: 'ABCDEFGH23', url: 'https://platform770uz-dev.github.io/yba-kvitansiya/v.html?c=ABCDEFGH23', paid_at: at, payer: 'Dilnoza Karimova', child: 'Ali', purpose, amount, method, footer: 'Bu toʻlov kvitansiyasi. Davlat soliq xizmatining fiskal cheki emas.' });
@@ -2021,7 +2055,7 @@ const plans = [Q.has('held') ? { id: 'oy', days: 30, som: 201000, then: 300000, 
         if (action === 'obuna_undo') Object.assign(M.ob[0], { open: false, until: null, last: null });
         return ok({ people: M.ob, settings: { enabled: true, free_until: '2027-01-06T00:00:00+05:00', defer_days: 5, plans: [{ id: 'oy', days: 30, som: 600000 }] } });
       }
-      case 'state': return ok({ look: Q.has('look') ? 1 : 0, me: { id: 1, name: 'Dilnoza Karimova', first: 'Dilnoza', phone: M.phone }, role: M.role, way: M.way || null, children: M.kids, bookings: M.bookings, referral: M.kids.length ? { code: 'JBQGW3', link: 'https://t.me/SuperIntellektBot?start=r_JBQGW3', invited: 2, paid: 1, coins: 500, friend_discount: 20000 } : null, money: { balance: M.balance }, unread: M.notices.filter((n) => !n.read_at).length, pending: M.pending, card: null, pay_start: M.role ? null : { som: 99000, days: 30 }, price: 99000, center: M.settings.center, prices: M.settings.prices, start: M.kids.length ? null : M.start || null, start_free: !!(M.start && M.start.free), operator: 'example', bot: 'SuperIntellektBot', levels: [0, 150, 350, 600, 900], level_names: SKILLS.map((s) => s[1]), coin_som: 100, discount_max_pct: 10, month_cap: 60000, now: nowIso });
+      case 'state': return ok({ look: Q.has('look') ? 1 : 0, reels_on: Q.has('reels') ? 1 : 0, reels: Q.has('reels') ? M.reels : null, me: { id: 1, name: 'Dilnoza Karimova', first: 'Dilnoza', phone: M.phone }, role: M.role, way: M.way || null, children: M.kids, bookings: M.bookings, referral: M.kids.length ? { code: 'JBQGW3', link: 'https://t.me/SuperIntellektBot?start=r_JBQGW3', invited: 2, paid: 1, coins: 500, friend_discount: 20000 } : null, money: { balance: M.balance }, unread: M.notices.filter((n) => !n.read_at).length, pending: M.pending, card: null, pay_start: M.role ? null : { som: 99000, days: 30 }, price: 99000, center: M.settings.center, prices: M.settings.prices, start: M.kids.length ? null : M.start || null, start_free: !!(M.start && M.start.free), operator: 'example', bot: 'SuperIntellektBot', levels: [0, 150, 350, 600, 900], level_names: SKILLS.map((s) => s[1]), coin_som: 100, discount_max_pct: 10, month_cap: 60000, now: nowIso });
       case 'onboard': {
         if (!String(b.child_name || '').trim() || !b.age) fail('child');
         const id = `c${M.kids.length + 1}`;
@@ -2029,6 +2063,10 @@ const plans = [Q.has('held') ? { id: 'oy', days: 30, som: 201000, then: 300000, 
         return ok({ child: id });
       }
       case 'way_step': case 'way_items': return ok({});
+      case 'reel_ask': return ok({ asked: true });
+      case 'reel_next': return ok({ sent: M.rw.length > 0 }); case 'reel_show': return ok({ sent: true });
+      case 'reel_win': M.rwin = { n: b.n, given: false }; return ok({ won: true, told: true }); case 'reel_given': M.rwin.given = true; return ok({ given: true });
+      case 'reels': { const see = M.role !== 'teacher', v = (l) => l.map(([n, name, m]) => ({ n, name: see ? name : null, m, avg: (m[0] + m[1] + m[2]) / 3 })).sort((x, y) => y.avg - x.avg); return ok({ on: true, som: 100000, wait: M.rw.length, top: v(M.rt), prev: v(M.rp), prev_label: 'noyabr', win: M.rwin || null }); }
       case 'contact': M.phone = true; return ok({ phone: true });
       case 'redeem': if (String(b.code || '').length !== 6) fail('code'); return ok({ redeemed: true });
       case 'slots': if (M.start || online(kid)) return ok({ slots: weekend().map((at, i) => ({ id: `w${i}`, starts_at: at, duration_min: 60, free: 8 - i * 2, title: 'Kamera oldida birinchi qadam' })) });

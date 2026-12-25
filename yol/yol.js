@@ -12,7 +12,7 @@
    Progress stays on the phone and in the parent's Telegram cloud. A step is our own order of difficulty, not an IQ figure. */
 (() => {
   'use strict';
-  const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, ''), V = '?v=5';
+  const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, ''), V = '?v=6';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sum = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
   const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
@@ -271,7 +271,7 @@
         <p class="z-lead">Birinchi qadamlar uchun 30 kunlik onlayn mashq va markazda 1 ta demo dars.</p>
         <div class="z-pr"><b>${sum(x.som)} <small>so‘m</small></b><span>${x.days} kun + 1 demo dars<i>, </i><br>bir martalik to‘lov</span></div>
         ${x.ways}${x.err}${x.wait}<div class="z">${seats(o.seats)}</div>
-        <div class="z z-prz"><img src="${pose(5)}" alt=""><div><small>Har oy</small><b>Oyning eng yaxshi roligi: 100 000 so‘m</b><span>Onlayn oy olgan bolalar ham qatnashadi, g‘olib bitta. Rolik yuborish tez orada shu ilovada ochiladi.</span></div></div>
+        <div class="z z-prz"><img src="${pose(5)}" alt=""><div><small>Har oy</small><b>Oyning eng yaxshi roligi: 100 000 so‘m</b><span>Onlayn oy olgan bolalar ham qatnashadi, g‘olib bitta. ${o.reels ? 'Rolik botga yuboriladi, ustoz baho beradi.' : 'Rolik yuborish tez orada shu ilovada ochiladi.'}</span></div></div>
         <div class="z z-ba"><h2>Farzandingiz yo‘li</h2><ul>${GIVES.map(([t, a, b, on, h1, h2], i) => `<li><i class="z${i + 1}">${WAY[i]}</i><div><b>${t}</b><p class="a">${a}</p><p class="b">${I.ok}${b}</p><small class="${on ? 'on' : ''}"><em>${on ? '30 kunda' : 'Asosiy kursda'}</em>${(o.math && h2) || h1}</small></div></li>`).join('')}</ul><p class="nt">Asosiy kurs demo darsdan keyin, alohida to‘lanadi.</p></div>
         ${x.film ? `<div class="z"><button type="button" class="z-film" data-a="film"><img src="${o.film}" alt=""><span class="c"><span>Birinchi video dars<small>Bepul, 1 daqiqa</small></span><i>${I.play}</i></span></button></div>` : ''}
         <div class="z z-lk">${x.op ? '<button type="button" data-a="operator">Savolim bor</button>' : ''}${x.member ? '<button type="button" data-a="member">Kursda o‘qiymiz</button>' : ''}<button type="button" data-a="retry">${tried ? 'Yo‘lni qayta ko‘rish' : 'Bahodirga yordam berish'}</button></div>`,
