@@ -835,6 +835,20 @@ a{color:var(--coral-t)}
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-play],[data-test]'); if (b) openLesson(Number(b.dataset.play || b.dataset.test), !!b.dataset.test); });
 
   $('homeBody').addEventListener('click', (e) => { if (e.target.closest('[data-obuna]')) { haptic('light'); obunaPrepay(); } });
+  // «Daraja testi» (../mashq/daraja.js): the same test as in the teacher's cabinet, for the students of the course
+  let levelLoad = null;
+  const levelReady = () => (window.Daraja ? Promise.resolve() : levelLoad || (levelLoad = new Promise((ok, no) => { const x = document.createElement('script'); x.src = '../mashq/daraja.js?v=1'; x.onload = ok; x.onerror = () => { x.remove(); levelLoad = null; no(new Error('daraja')); }; document.head.append(x); })));
+  function levelCard(c) {
+    const all = S.data.level_tests; if (!all || !c.open || c.status !== 'student') return '';
+    if (!window.Daraja) { if (!S.levelAsked) { S.levelAsked = true; levelReady().then(renderHome).catch(() => {}); } return ''; }
+    return window.Daraja.card(all[c.id] || {}, c.name);
+  }
+  function openLevels() {
+    const c = S.child; if (S.sheets.length) return; haptic('light');
+    const m = window.Daraja.parent({ child: { id: c.id, name: c.name, age: c.age }, levels: S.data.level_tests[c.id] || {}, haptic, onClose: () => closeSheet(),
+      save: (part, r) => api('level_save', { child: c.id, part, step: r.step, items: r.items, gaps: r.gaps, sec: r.sec }).then((x) => { S.data.level_tests[c.id] = x.levels; return x; }) });
+    m.el.back = m.back; m.el.stop = () => { m.stop(); renderHome(); }; S.sheets.push(m.el); syncBack();
+  }
   function renderHome() {
     const c = S.child, el = $('homeBody');
     const streak = $('streak');
@@ -859,7 +873,7 @@ a{color:var(--coral-t)}
       dz = `<button class="dz" id="dzBtn" type="button"><span><b>${esc(c.name)} · bugungi vazifa</b><span class="s">1 tez aytish · 30 soniya · +5…8 ball</span></span><span class="mic">${ic('mic')}</span></button>`;
     }
     if (online(c)) { (way() ? renderWayHome : renderOnline)(c, dz); return; }
-    if (uni()) el.innerHTML = window.Yagona.home({ name: c.name, level: c.level, skills: SKILLS, need, strip: window.Obuna.strip(c.obuna), state: c.open && c.dz_today ? 'up' : 'sleep', mid: isNew ? trialFlowHtml(c) : '', body: isNew ? '' : lessonCard(c), math: c.open && mathOn() ? mathText(c) : '', reel: reelInfo(c) ? window.Yagona.reelCard(reelInfo(c)) : '',
+    if (uni()) el.innerHTML = window.Yagona.home({ name: c.name, level: c.level, skills: SKILLS, need, strip: window.Obuna.strip(c.obuna), state: c.open && c.dz_today ? 'up' : 'sleep', mid: isNew ? trialFlowHtml(c) : '', body: levelCard(c) + (isNew ? '' : lessonCard(c)), math: c.open && mathOn() ? mathText(c) : '', reel: reelInfo(c) ? window.Yagona.reelCard(reelInfo(c)) : '',
       dz: !c.open ? { t: 'Super Ayiq uxlayapti', s: c.status === 'trial' ? (needsDay(c) ? 'Sinov darsi kunini tanlang' : 'Asosiy kursda davom etamiz') : (S.data.pending || []).length ? 'To‘lov tekshirilmoqda' : 'To‘lovdan keyin uyg‘onadi', icon: 'lock', lock: 1 }
         : c.dz_today ? { t: `Bugun bajarildi, +${c.dz_today.points} ball`, s: c.dz_today.stars < 3 ? `${c.dz_today.stars} ta yulduz. Yana urinib ko‘ring` : '3 ta yulduz. Ertaga yangisi', icon: c.dz_today.stars < 3 ? 'mic' : 'ok' } : { t: 'Bugungi tez aytish', s: '30 soniya, 8 ballgacha', icon: 'mic' },
       tiles: [['', 3, 'film', 'Video darslar', lessonNext() ? `${lessonNext().n}-darsni ko‘ring` : 'Hammasi ko‘rildi', 'data-tab-go="lessons"'], ['rating', 2, 'cup', 'Reyting', c.rank ? `Hozir ${c.rank}-o‘rin` : 'O‘rningizni ko‘ring'], ['b2b', 4, 'case', 'Buyurtmalar', `Bu oy ${c.month_points} / ${c.b2b_points} ball`], ['invite', 5, 'gift', 'Do‘st taklifi', `+${S.data.referral ? S.data.referral.coins : 500} tanga`]] });
@@ -874,6 +888,7 @@ a{color:var(--coral-t)}
         <button class="shop" type="button" id="shopBtn">${ic('bag', 22)}Do‘kon<em>tez orada</em></button>
       </div>
       ${dz}
+      ${levelCard(c)}
       ${lessonNew()}
       <div class="qa">
         <button type="button" data-qa="invite"><i>${ic('invite')}</i>Taklif</button>
@@ -882,6 +897,7 @@ a{color:var(--coral-t)}
         <button type="button" data-qa="discount"><i>${ic('pct')}</i>Chegirma</button>
       </div>
       ${isNew ? '' : lessonCard(c)}`;
+    if (el.querySelector('[data-daraja]')) el.querySelector('[data-daraja]').addEventListener('click', openLevels);
     bindTrialFlow();
     $('dzBtn').addEventListener('click', onDz);
     bindReel();
@@ -2055,7 +2071,8 @@ const plans = [Q.has('held') ? { id: 'oy', days: 30, som: 201000, then: 300000, 
         if (action === 'obuna_undo') Object.assign(M.ob[0], { open: false, until: null, last: null });
         return ok({ people: M.ob, settings: { enabled: true, free_until: '2027-01-06T00:00:00+05:00', defer_days: 5, plans: [{ id: 'oy', days: 30, som: 600000 }] } });
       }
-      case 'state': return ok({ look: Q.has('look') ? 1 : 0, reels_on: Q.has('reels') ? 1 : 0, reels: Q.has('reels') ? M.reels : null, me: { id: 1, name: 'Dilnoza Karimova', first: 'Dilnoza', phone: M.phone }, role: M.role, way: M.way || null, children: M.kids, bookings: M.bookings, referral: M.kids.length ? { code: 'JBQGW3', link: 'https://t.me/SuperIntellektBot?start=r_JBQGW3', invited: 2, paid: 1, coins: 500, friend_discount: 20000 } : null, money: { balance: M.balance }, unread: M.notices.filter((n) => !n.read_at).length, pending: M.pending, card: null, pay_start: M.role ? null : { som: 99000, days: 30 }, price: 99000, center: M.settings.center, prices: M.settings.prices, start: M.kids.length ? null : M.start || null, start_free: !!(M.start && M.start.free), operator: 'example', bot: 'SuperIntellektBot', levels: [0, 150, 350, 600, 900], level_names: SKILLS.map((s) => s[1]), coin_som: 100, discount_max_pct: 10, month_cap: 60000, now: nowIso });
+      case 'level_save': { const l = (M.levels = M.levels || {}), k = (l[b.child] = Object.assign({}, l[b.child])); k[b.part] = { home: { at: new Date().toISOString(), step: b.step, gaps: b.gaps, of: b.items.length, right: b.items.filter((x) => x[2]).length } }; return ok({ levels: k }); }
+      case 'state': return ok({ level_tests: Q.has('levels') ? M.levels || {} : null, look: Q.has('look') ? 1 : 0, reels_on: Q.has('reels') ? 1 : 0, reels: Q.has('reels') ? M.reels : null, me: { id: 1, name: 'Dilnoza Karimova', first: 'Dilnoza', phone: M.phone }, role: M.role, way: M.way || null, children: M.kids, bookings: M.bookings, referral: M.kids.length ? { code: 'JBQGW3', link: 'https://t.me/SuperIntellektBot?start=r_JBQGW3', invited: 2, paid: 1, coins: 500, friend_discount: 20000 } : null, money: { balance: M.balance }, unread: M.notices.filter((n) => !n.read_at).length, pending: M.pending, card: null, pay_start: M.role ? null : { som: 99000, days: 30 }, price: 99000, center: M.settings.center, prices: M.settings.prices, start: M.kids.length ? null : M.start || null, start_free: !!(M.start && M.start.free), operator: 'example', bot: 'SuperIntellektBot', levels: [0, 150, 350, 600, 900], level_names: SKILLS.map((s) => s[1]), coin_som: 100, discount_max_pct: 10, month_cap: 60000, now: nowIso });
       case 'onboard': {
         if (!String(b.child_name || '').trim() || !b.age) fail('child');
         const id = `c${M.kids.length + 1}`;

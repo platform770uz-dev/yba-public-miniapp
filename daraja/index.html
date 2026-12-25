@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>SUPER AYIQ: daraja testi</title>
+<!-- The level test on a child's phone in class. The teacher shows a QR code (../mashq/daraja.js, «Bolalar telefoni»); it opens
+     this page with a key in the fragment (#k=…). No Telegram and no sign-in: the key works a few hours, shows only the
+     children's first names and lets the page save the answers of the test. API: sik-teacher (level_open, level_put). -->
+<style>html,body{margin:0;background:#FFE7DD;color:#1C1D21}</style>
+</head>
+<body>
+<main id="app" class="dj"></main>
+<script src="../mashq/daraja.js?v=1"></script>
+<script>
+(() => {
+  'use strict';
+  const D = window.Daraja, API = 'https://uzivivmrixstxjvzkksz.supabase.co/functions/v1/sik-teacher/api/', app = document.getElementById('app');
+  const key = (/[#&]k=([\w-]{20,64})/.exec(location.hash) || [])[1] || '';
+  const TEXT = { link: 'Havola eskirgan. Ustozdan yangi QR kod so‘rang.', kid: 'Ism topilmadi. Ustozga ayting.', limit: 'Bu ism bilan juda ko‘p urinish bo‘ldi. Ustozga ayting.' };
+  async function api(action, body) {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
+    try {
+      const r = await fetch(API + action, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ k: key }, body)), signal: ac.signal }), j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) { const e = new Error(j.error || 'http'); e.text = TEXT[j.error] || ''; throw e; }
+      return j;
+    } finally { clearTimeout(t); }
+  }
+  D.style();
+  const show = (h) => { app.innerHTML = `<div class="dj-in dj-q">${h}</div>`; };
+  const fail = (e) => { show(`<div class="dj-end">${D.bear('')}<h1>Ochilmadi</h1><p>${D.esc((e && e.text) || 'Internetni tekshirib, qayta urinib ko‘r.')}</p>${e && e.text ? '' : '<button type="button" class="btn" id="re">Qayta urinish</button>'}</div>`); const b = document.getElementById('re'); if (b) b.onclick = names; };
+  async function names() {
+    if (!key) { fail({ text: TEXT.link }); return; }
+    show('<div class="dj-spin"></div>');
+    let r; try { r = await api('level_open'); } catch (e) { fail(e); return; }
+    show(`<div class="dj-end" style="justify-content:flex-start"><h1>Isming qaysi?</h1><p>O‘z ismingni bos.</p>${r.kids.map((k, i) => `<button type="button" class="btn ${k.done ? 'o' : 'w'}" data-i="${i}" style="justify-content:space-between"><span>${D.esc(k.name)}</span>${k.done ? '<small>tayyor</small>' : ''}</button>`).join('') || '<p>Ro‘yxat bo‘sh. Ustozga ayting.</p>'}</div>`);
+    app.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => { const k = r.kids[Number(b.dataset.i)]; D.play({ name: k.name, age: k.age, place: 'class', save: (p, x) => api('level_put', { kid: k.id, part: p, step: x.step, items: x.items, gaps: x.gaps, sec: x.sec }), onClose: names }); }; });
+  }
+  names();
+})();
+</script>
+</body>
+</html>

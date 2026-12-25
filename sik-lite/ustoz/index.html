@@ -261,7 +261,7 @@ textarea.in{min-height:64px;resize:vertical}
   function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2800); }
   function syncBack() {
     if (!tg || !INIT || !tg.BackButton) return;
-    try { if (S.sheets.length) tg.BackButton.show(); else tg.BackButton.hide(); } catch (e) {}
+    try { if (S.sheets.length || levelNow) tg.BackButton.show(); else tg.BackButton.hide(); } catch (e) {}
   }
   function sheet(title, html) {
     const ov = document.createElement('div');
@@ -280,7 +280,7 @@ textarea.in{min-height:64px;resize:vertical}
     if (ov) { ov.classList.remove('on'); setTimeout(() => ov.remove(), 200); }
     syncBack();
   }
-  if (tg && tg.BackButton) { try { tg.BackButton.onClick(() => { if (S.sheets.length) closeSheet(); }); } catch (e) {} }
+  if (tg && tg.BackButton) { try { tg.BackButton.onClick(() => { if (levelNow) { if (!levelNow.back()) { levelNow.stop(); levelNow = null; syncBack(); } } else if (S.sheets.length) closeSheet(); }); } catch (e) {} }
   const setTitle = (body, text) => { body.closest('.sheet').querySelector('h2').textContent = text; };
   async function busy(btn, fn) {
     if (btn) btn.disabled = true;
@@ -352,6 +352,7 @@ textarea.in{min-height:64px;resize:vertical}
     el.innerHTML = `
       ${topRow()}
       ${wait.length ? `<button class="alert" type="button" data-wait style="border:0;text-align:left;width:100%"><div><b>Tez aytishdan ${wait.length} o‘quvchi kutmoqda</b><small>Ota-onasi hali botda emas — taklif havolasini yuboring, natijalari bilan ko‘chadi.</small></div>${ic('chev', 18)}</button>` : ''}
+      ${levelBox()}
       <button class="card" type="button" id="balCard"><small>Balans — sizga to‘lanadi</small><strong>${som(m.balance)}</strong><small>Shu oy:${NB}${som(m.month)} · kutilmoqda:${NB}${som(m.pending)}</small>${negNote(m, 'Minus keyingi daromadingizdan ushlab qolinadi.')}</button>
       <div class="tiles">
         <button class="tile" type="button" data-f="all"><b>${st.length}</b><small>O‘quvchilar</small></button>
@@ -562,12 +563,25 @@ textarea.in{min-height:64px;resize:vertical}
     if (cp) cp.addEventListener('click', () => copy(String(s.phone)));
   }
 
+  // ---------- «Daraja testi» (../../mashq/daraja.js): blogging, math and IQ of every student ----------
+  const levelBox = () => (S.data.levels ? '<button class="alert" type="button" data-levels style="border:0;text-align:left;width:100%"><div><b>Daraja testi</b><small>Blogging, matematika va mantiq: har bir o‘quvchi qaysi pog‘onada</small></div>' + ic('chev', 18) + '</button>' : '');
+  let levelLoad = null, levelNow = null;
+  const levelReady = () => (window.Daraja ? Promise.resolve() : levelLoad || (levelLoad = new Promise((ok, no) => { const x = document.createElement('script'); x.src = '../../mashq/daraja.js?v=1'; x.onload = ok; x.onerror = () => { x.remove(); levelLoad = null; no(new Error('daraja')); }; document.head.append(x); })));
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-levels]'); if (!b || levelNow) return;
+    if (!(await busy(b, () => levelReady().then(() => true)))) return;
+    levelNow = window.Daraja.teacher({ haptic, onClose: () => { levelNow = null; syncBack(); }, api: (a, p) => api(a, p).catch((err) => { err.text = LEVEL_ERR[err.code] || errText(err); throw err; }) });
+    syncBack();
+  });
+  const LEVEL_ERR = { off: 'Test hozircha o‘chirilgan.', limit: 'Bu o‘quvchi uchun bugun urinishlar tugadi.', marks: 'Beshta belgining hammasini qo‘ying.' };
+
   // ---------- the owner: Ustozlar ----------
   function renderOwner() {
     const d = S.staff, el = $('v-owner');
     const row = (t) => `<button class="it" type="button" data-teacher="${esc(t.id)}"><div class="t"><b>${esc(teacherName(t))}</b><small>${esc(t.students)} o‘quvchi${t.waiting ? ` · yana ${esc(t.waiting)} ta ota-onasini kutmoqda` : ''} · balans ${som(t.money.balance)}</small>${t.active ? '' : '<div class="tags"><span class="tag">faol emas</span></div>'}</div>${ic('chev', 18)}</button>`;
     el.innerHTML = `
       ${topRow()}
+      ${levelBox()}
       <div class="box"><div class="row"><h3>Ustoz ulushi: ${esc(d.pct)}%</h3><button class="btn sm light" type="button" id="pctBtn">O‘zgartirish</button></div><p>Har bir o‘qish oyidan ustozga hisoblanadi. Yangi ulush faqat o‘zgartirilgandan keyin boshlangan oylarga amal qiladi.</p></div>
       ${(d.pending || []).length ? `<div class="box req"><h3>Tasdiqlashni kutmoqda · ${d.pending.length}</h3><div class="list">${d.pending.map((p) => `<div class="it bk"><div class="t"><b>${esc(p.name)}</b><small>${esc([p.username ? '@' + p.username : '', p.phone].filter(Boolean).join(' · ') || 'raqam yo‘q')}</small></div><div class="btns"><button class="btn sm coral" type="button" data-ok="${esc(p.id)}">✅ Tasdiqlash</button><button class="btn sm line" type="button" data-no="${esc(p.id)}">❌ Rad etish</button></div></div>`).join('')}</div></div>` : ''}
       <div class="box"><h3>Ustozlar</h3>${d.teachers.length ? `<div class="list">${d.teachers.map(row).join('')}</div>` : `
@@ -985,7 +999,7 @@ textarea.in{min-height:64px;resize:vertical}
     switch (action) {
       case 'state': {
         const t = owner ? null : find(M.me.id);
-        return ok({ me: M.me, pct: M.pct, money: t ? money(t) : { balance: 0, month: 0, pending: 0, paid: 0 }, students: t ? kidsOf(t).map(student) : [], lessons: t ? M.lessons : [], waiting: t ? waitOf(t) : [], invites: t ? M.invites : [], from: 'teacher_bot', bot: 'namuna_ustozlar_bot', teacher_bot: 'namuna_ustozlar_bot', parents_bot: BOT, now: nowIso });
+        return ok({ levels: Q.has('levels') ? 1 : 0, me: M.me, pct: M.pct, money: t ? money(t) : { balance: 0, month: 0, pending: 0, paid: 0 }, students: t ? kidsOf(t).map(student) : [], lessons: t ? M.lessons : [], waiting: t ? waitOf(t) : [], invites: t ? M.invites : [], from: 'teacher_bot', bot: 'namuna_ustozlar_bot', teacher_bot: 'namuna_ustozlar_bot', parents_bot: BOT, now: nowIso });
       }
       case 'free_kids': {
         if (owner) fail('owner');
@@ -1087,6 +1101,9 @@ textarea.in{min-height:64px;resize:vertical}
         if (!Number.isInteger(b.pct) || b.pct < 1 || b.pct > 90) fail('pct');
         M.pct = b.pct;
         return ok({ pct: M.pct });
+      case 'levels': return ok({ kids: M.kids.filter((k) => owner || k.teacher_id === M.me.id).map((k) => ({ id: k.id, name: k.name, age: k.age, levels: k.levels || {} })) });
+      case 'level_link': return ok({ url: 'https://example.org/daraja/#k=namuna', hours: 4 });
+      case 'level_save': { const k = M.kids.find((x) => x.id === b.child) || fail('child'); k.levels = Object.assign({}, k.levels, { [b.part]: { class: Object.assign({ at: nowIso }, b.part === 'blog' ? { marks: b.marks, note: b.note, step: window.Daraja.blogStep(b.marks) } : { step: b.step, gaps: b.gaps, of: b.items.length, right: b.items.filter((x) => x[2]).length }) } }); return ok({ levels: k.levels }); }
       default: return fail('action');
     }
   }
