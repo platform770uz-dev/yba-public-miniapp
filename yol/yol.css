@@ -104,7 +104,7 @@
 .ob.zi .z-pr{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}.ob.zi .z-pr b{font-size:clamp(34px,10.4vw,42px);line-height:.95;font-weight:900;letter-spacing:-.04em;white-space:nowrap}.ob.zi .z-pr b small{font-size:.5em;font-weight:800;letter-spacing:-.02em}.ob.zi .z-pr span{font-size:14px;line-height:1.25;color:#5D5F68;font-weight:500;text-align:right}
 .ob.zi .go{min-height:62px;border-radius:20px;font-size:19px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;justify-content:center}
 .ob.zi .go .pm{margin:0 9px 0 0}.ob.zi .go .pm img{height:32px;width:95px}.ob.zi .go .pmw{margin-right:6px}
-.ob.zi .ob-w button,.ob.zi .li{border-radius:18px;min-height:54px;font-weight:700;font-size:16px}
+.ob.zi .li{border-radius:18px;min-height:54px;font-weight:700;font-size:16px}
 .ob.zi .ob-f input{border-radius:18px;min-height:58px;font-size:19px;font-weight:600;border:2.5px solid #1C1D21}
 .ob.zi .ob-ag button{min-height:52px;border-radius:16px;font-size:18px;font-weight:700}
 .ob.zi .ob-qr{border:3px solid #1C1D21;border-radius:26px}.ob.zi .back{font-weight:700}
@@ -152,7 +152,7 @@ body.way .btn{border-radius:18px;font-weight:700}
 body.way .vl,body.way .vr{border-radius:24px}
 
 /* nothing on a button breaks into two lines */
-.z .z-ink,.z .z-pill,.z-buy em,.ob.zi .go,.ob.zi .ob-w button,.ob.zi .li{white-space:nowrap}
+.z .z-ink,.z .z-pill,.z-buy em,.ob.zi .go,.ob.zi .li{white-space:nowrap}
 .z .z-ink,.ob.zi .go{padding-inline:12px}
 .z .z-age button{font-weight:800}
 /* the task fills the phone: sizes follow its height */
@@ -234,3 +234,8 @@ body.way .vl,body.way .vr{border-radius:24px}
 .ob.zi .z-st{height:clamp(196px,34vh,290px)}
 .z-ba li>i,.z-ba li>div{align-self:start}
 @media(max-height:600px){.z-in .z-st .at{width:39%!important}.z-in .z-st .z-hm1{top:4%;font-size:16px;padding:7px 11px}}
+/* the words of a step stand right over its cards, and three frames fill what is left */
+.z-blk .lv{margin-bottom:0}.z-sto .z-opt.cam{flex:1 1 auto;max-height:560px}.z .z-sto .z-blk .z-opt.cam button,.z-sto .z-blk .z-opt.cam button{height:auto;min-height:clamp(190px,42vh,390px)}.z-opt.cam img{position:absolute;inset:0}
+@media(prefers-reduced-motion:no-preference){.z-ask .z-boy .z-hop{animation-name:zsoft}@keyframes zsoft{0%{transform:scale(1.04,.94)}40%{transform:translateY(-3%) scale(.98,1.03)}75%{transform:scale(1.03,.97)}100%{transform:none}}}
+/* «.ob .s» of the payment window is a grey sentence; the stairs keep their own colours */
+.z-st .s.z1,.z-st .s.z3,.z-st .s.z4,.z-st .s.z5{color:#fff}.z-st .s.z2{color:var(--ink)}

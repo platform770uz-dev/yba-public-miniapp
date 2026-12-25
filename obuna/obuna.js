@@ -7,7 +7,7 @@
                  id, days, som, then, to, held }] }; deferred: the operator has let the family pay some days later
        order     async (planId) => ({ url })          the Payme page of one payment
        check     async () => state                    asked while a payment is awaited and when the app is seen again
-       openLink  (url, 'pay' | 'card' | 'operator')
+       openLink  (url, 'pay' | 'operator')
        img       Obuna.img('../obuna/img/')           the pictures: the bear, the money jar, the fish
        kids      [{ id, name, open }] and onKid(id)   the other children of the family, when there are several
        trial     { som, open() }: for a child who has only signed up (state.fresh), the way to the trial lesson
@@ -74,8 +74,8 @@
 .obs .e{color:#B3261E;font-size:14px;margin:0}.obs p{margin:0}
 .ob .go{border:0;border-radius:18px;background:var(--c);color:#fff;font-weight:700;font-size:17px;min-height:56px;padding:10px 16px;width:100%}
 .ob .go:active{background:var(--cd)}.ob .go:disabled{opacity:.55}
-.ob-w{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.ob-w button,.ob .li{border:0;background:var(--soft);border-radius:16px;min-height:52px;padding:8px 12px;font-weight:650;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px}
+.ob .ob-q{border:0;background:none;color:var(--sub);min-height:44px;padding:6px 12px;margin:-4px auto;font-weight:650;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px}.ob .ob-q svg{width:18px;height:18px}
+.ob .li{border:0;background:var(--soft);border-radius:16px;min-height:52px;padding:8px 12px;font-weight:650;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px}
 .ob .li{width:100%}
 .ob svg{flex:none}
 .ob .pm{display:inline-block;vertical-align:middle;margin:-4px 5px -2px 0}.ob .pm img{display:block;height:28px;width:83px}
@@ -102,7 +102,6 @@
   const I = {
     tick: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.4 5 8.8l4.6-5.4"/></svg>',
     qr: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.5"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.5"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.5"/><path d="M14 14h2.5v2.5M20.5 14v6.5H17M14 20.5h.01"/></svg>',
-    card: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M3 10h18M7 14.8h3.5"/></svg>',
     x: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5.5 8.5 12l6.5 6.5"/></svg>',
   };
@@ -237,16 +236,16 @@ void main(){vec2 q=V.xy+p*V.zw;
     const errBox = () => (v.err ? `<p class="ob-err" role="alert">${esc(v.err)}</p>` : '');
 
     const ways = () => `<button type="button" class="go" data-a="pay" ${v.busy ? 'disabled' : ''}>${v.busy ? 'Ochilmoqda…' : `${pm()} orqali toʻlash`}</button>
-        <div class="ob-w"><button type="button" data-a="qr">${I.qr}QR kod</button><button type="button" data-a="card">${I.card}Karta bilan</button></div>`;
+        <button type="button" class="ob-q" data-a="qr">${I.qr}Boshqa telefondan: Payme QR</button>`;
     const op = () => ((o.state || {}).operator ? '<button type="button" class="op" data-a="operator">Savol bormi? <u>Operatorga yozing</u></button>' : '');
-    // «Onlayn oy»: one price, what it gives, three ways to pay
+    // «Onlayn oy»: one price, what it gives, the Payme button and its QR for another phone
     function startView() {
       if (W) return `${pic()}<div class="ob-b">${W.start({ som: plan().som, days: plan().days, ways: ways(), err: errBox(), wait: waitBox(), film: !!o.film, op: !!(o.state || {}).operator, member: !!o.member })}</div>`;
       return `${pic()}<div class="ob-b"><h1>${plan().days} kun onlayn va 1 ta demo dars</h1>
         <ul class="ob-li">${LIST.map((x) => `<li><i>${I.tick}</i>${esc(x)}</li>`).join('')}</ul>
         <div class="ob-sum"><span>${o.child ? `${esc(o.child)} uchun` : 'Bir martalik toʻlov'}</span><b>${sum(plan().som)} <small>soʻm</small></b></div>
         ${ways()}${errBox()}${waitBox()}
-        <p class="ob-note">Toʻlov oʻtishi bilan ilova shu zahoti ochiladi. Payme ilovasi boʻlmasa, «Karta bilan»ni bosing: Uzcard yoki Humo.</p>
+        <p class="ob-note">Toʻlov oʻtishi bilan ilova shu zahoti ochiladi.</p>
         <div>${o.film ? '<button type="button" class="lk" data-a="film">Avval bepul videoni koʻrish</button>' : ''}${op()}${o.member ? '<button type="button" class="op" data-a="member">Farzandingiz kursda oʻqiydimi? <u>Bu yerga bosing</u></button>' : ''}</div></div>`;
     }
     function whoView() {
@@ -270,7 +269,6 @@ void main(){vec2 q=V.xy+p*V.zw;
           <span class="d">${p.then ? 'Birinchi oy' : `${p.days} kun`}</span><b>${sum(p.som)} <small>soʻm</small></b><span class="n">${p.then ? `${p.days} kun, ikkala bot. ${p.held ? `Sinovning ${sum(p.held)} soʻmi hisobda. ` : ''}${esc(lastDay(p.to))}gacha, keyin ${sum(p.then)} soʻm` : 'Ikkala bot ham ochiladi'}</span></button>`).join('')}</div>
         ${ways()}
         ${errBox()}${waitBox()}
-        <p class="ob-note">Payme ilovasi boʻlmasa, «Karta bilan»ni bosing: Uzcard yoki Humo raqami Payme sahifasida yoziladi.</p>
         ${st.fresh && o.trial ? `<button type="button" class="li" data-a="trial">Avval sinov darsi: ${sum(o.trial.som)} soʻm</button>` : ''}
         ${op()}</div>`;
     }
@@ -343,7 +341,7 @@ void main(){vec2 q=V.xy+p*V.zw;
       if (b.dataset.kid) { buzz('light'); if (o.onKid) { stop(); o.onKid(b.dataset.kid); } return; }
       if (b.dataset.age) { v.age = Number(b.dataset.age); buzz('light'); el.querySelectorAll('[data-age]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); return; }
       const a = b.dataset.a;
-      if (['pay', 'card', 'qr'].includes(a)) { if (!nobody(a)) await goPay(a); }
+      if (['pay', 'qr'].includes(a)) { if (!nobody(a)) await goPay(a); }
       if (a === 'who') { if (await signUp()) await goPay(v.then); }
       if (a === 'film') { buzz('light'); o.film(); }
       if (a === 'member') { buzz('light'); o.member(); }

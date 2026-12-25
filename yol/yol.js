@@ -11,7 +11,7 @@
    Progress stays on the phone and in the parent's Telegram cloud. A step is our own order of difficulty, not an IQ figure. */
 (() => {
   'use strict';
-  const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, ''), V = '?v=2';
+  const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, ''), V = '?v=3';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sum = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
   const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
