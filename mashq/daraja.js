@@ -75,9 +75,16 @@
       result() { const step = lim(Math.round(J.at())), items = ans.map((a, i) => [did[i].id, did[i].lv, a === did[i].k ? 1 : 0]); const gaps = [...new Set(did.filter((q, i) => i < ans.length && ans[i] !== q.k && q.lv <= step).map((q) => q.topic).filter(Boolean))].slice(0, 3); return { step, right: items.filter((x) => x[2]).length, of: items.length, sec: Math.round((now() - t0) / 1000), items, gaps }; } };
   }
   const say = (part, l) => (part === 'blog' ? (l.marks ? `Keyingi qadam: ${blogNext(l.marks).next}` : '') : l.gaps && l.gaps.length ? `Takrorlash kerak: ${l.gaps.map((g) => g.replace(/^(\p{L})(?=\p{Ll})/u, (c) => c.toLowerCase())).join(' · ')}` : '');
+  // the printed sheet (daraja-testi-varaq.pdf), for a lesson without phones: two questions a step, [the right answer, the topic]
+  const PAPER = {
+    math: [['12', 'Qo‘shish'], ['7', 'Ayirish'], ['73', 'Ikki xonali qo‘shish'], ['36', 'Ikki xonali ayirish'], ['56', 'Ko‘paytirish'], ['9', 'Bo‘lish'], ['16 500', 'So‘m bilan hisob'], ['16:10', 'Vaqt'], ['120', 'Foiz'], ['420', 'Foyda']],
+    iq: [['●', 'Naqshni topish'], ['mashina', 'Ortiqchasini topish'], ['▲', 'Naqshni topish'], ['25', 'Sonlar qatori'], ['Lola', 'Mantiq'], ['19', 'Sonlar qatori'], ['16', 'Sonlar qatori'], ['12', 'Mantiq'], ['21', 'Sonlar qatori'], ['7', 'Sonlar qatori']],
+  };
+  // the rule printed on the sheet: the highest step with both answers right; none = the first
+  const paper = (part, right) => { let step = 1; for (let l = 1; l <= 5; l++) if (right.has(l * 2 - 1) && right.has(l * 2)) step = l; const T = PAPER[part]; return { step, sec: 0, items: T.map((_, i) => [`p${i + 1}`, Math.floor(i / 2) + 1, right.has(i + 1) ? 1 : 0]), gaps: [...new Set(T.filter((_, i) => !right.has(i + 1) && i < step * 2 + 2).map((x) => x[1]))].slice(0, 3) }; };
   const main = (l, p) => (l && l[p] && (l[p].class || l[p].home)) || null; // the test at the lesson counts first
 
-  const Daraja = { PART, ORDER, BLOG, blogSum, blogStep, blogNext, ready, test, main, say, OF };
+  const Daraja = { PART, ORDER, BLOG, blogSum, blogStep, blogNext, ready, test, main, say, OF, PAPER, paper };
   root.Daraja = Daraja;
   if (!doc) return;
 
@@ -137,6 +144,8 @@
 .dj-qr{background:#fff;border-radius:22px;padding:14px;width:min(270px,76vw);justify-self:center}.dj-qr svg{width:100%;height:auto}
 .dj-mk{display:grid;gap:8px;padding:14px 0;border-top:2px solid var(--line)}.dj-mk:first-of-type{border-top:0}.dj-mk h3{font-size:17px;font-weight:800}
 .dj .dj-mk button{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;min-height:50px;border-radius:14px;background:var(--soft);padding:8px 12px;font-size:15px;line-height:1.25;font-weight:500}.dj-mk button u{text-decoration:none;font-weight:800;font-size:18px;text-align:center}.dj .dj-mk button.on{background:var(--ink);color:#fff}
+.dj-pp{display:grid;grid-auto-flow:column;grid-template-rows:auto auto;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.dj .dj-pp button{min-height:62px;border-radius:14px;background:#fff;display:grid;justify-items:center;align-content:center;gap:1px;padding:4px 2px;text-align:center}.dj-pp small{font-size:12px;color:var(--sub)}.dj-pp b{font-size:15px;font-weight:700;white-space:nowrap;letter-spacing:-.02em}.dj .dj-pp.math .on{background:var(--v);color:#fff}.dj .dj-pp.iq .on{background:var(--b);color:#fff}.dj-pp .on small{color:#fff}.dj .btn.pk{background:var(--ink);color:#fff}
 .dj-ft{position:sticky;bottom:0;background:#fff;padding:10px 16px calc(14px + env(safe-area-inset-bottom));border-top:2px solid var(--line);display:grid;gap:8px}
 .dj textarea{font:inherit;width:100%;min-height:64px;border:2px solid var(--line);border-radius:14px;padding:10px 12px;color:var(--ink);background:#fff;resize:vertical}
 .dj-er{color:#B3261E!important;font-weight:600}
@@ -215,13 +224,27 @@
     const full = (k) => ORDER.every((p) => k.levels[p] && k.levels[p].class);
     function list() {
       const n = data.kids.filter(full).length;
-      set('Daraja testi', `<div class="dj-bd"><div class="dj-bx sky"><h2>Ikki ish bir vaqtda</h2><p><b>Telefonlarda:</b> bolalar matematika va mantiqni o‘zlari yechadi, taxminan 8–10 daqiqa.</p><p><b>Siz bilan:</b> bitta bola 30 soniya kameraga gapiradi, siz 5 ta belgi qo‘yasiz, taxminan 3 daqiqa.</p><button type="button" class="btn" data-a="qr">Bolalar telefoni uchun QR</button></div><h2>O‘quvchilar: ${n} / ${data.kids.length} tayyor</h2>${data.kids.length ? `<div class="dj-li">${data.kids.map((k) => `<button type="button" class="dj-kid" data-k="${esc(k.id)}"><span><b>${esc(k.name)}</b><small>${k.age ? `${Number(k.age)} yosh` : 'yoshi yozilmagan'}${k.teacher ? ` · ${esc(k.teacher)}` : ''}</small></span>${chips(k.levels)}</button>`).join('')}</div>` : '<p>Hali o‘quvchi yo‘q.</p>'}<p>Raqam: mashqni qaysi pog‘onadan boshlash. Bolalarni bir-biri bilan solishtirmang.</p></div>`);
+      set('Daraja testi', `<div class="dj-bd"><div class="dj-bx sky"><h2>Ikki ish bir vaqtda</h2><p><b>Qog‘ozda:</b> bolalar matematika va mantiqni o‘zlari yechadi, 20 daqiqa. Keyin ismini bosib, javoblarini kiritasiz.</p><p><b>Siz bilan:</b> bitta bola 30 soniya kameraga gapiradi, siz 5 ta belgi qo‘yasiz, taxminan 3 daqiqa.</p></div><h2>O‘quvchilar: ${n} / ${data.kids.length} tayyor</h2>${data.kids.length ? `<div class="dj-li">${data.kids.map((k) => `<button type="button" class="dj-kid" data-k="${esc(k.id)}"><span><b>${esc(k.name)}</b><small>${k.age ? `${Number(k.age)} yosh` : 'yoshi yozilmagan'}${k.teacher ? ` · ${esc(k.teacher)}` : ''}</small></span>${chips(k.levels)}</button>`).join('')}</div>` : '<p>Hali o‘quvchi yo‘q.</p>'}<p>Raqam: mashqni qaysi pog‘onadan boshlash. Bolalarni bir-biri bilan solishtirmang.</p><button type="button" class="btn o s" data-a="qr">Telefon bo‘lsa: QR kod</button></div>`);
       on('[data-a=qr]', link); host.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => card(b.dataset.k); });
     }
     function card(id) {
       const k = kid(id), l = k.levels;
-      set(k.name, `<div class="dj-bd">${result('blog', l, `<button type="button" class="btn s" data-a="blog">${l.blog ? 'Qayta baholash' : 'Baholash: 3 daqiqa'}</button>`)}${result('math', l)}${result('iq', l)}<button type="button" class="btn" data-a="play">${l.math || l.iq ? 'Testni qayta o‘tkazish' : 'Matematika va mantiq: shu telefonda'}</button><p>Bir nechta telefon bo‘lsa, QR kod bilan bolalar birdaniga ishlaydi.</p></div>`, () => list());
+      set(k.name, `<div class="dj-bd">${result('blog', l, `<button type="button" class="btn s" data-a="blog">${l.blog ? 'Qayta baholash' : 'Baholash: 3 daqiqa'}</button>`)}${result('math', l)}${result('iq', l)}<button type="button" class="btn" data-a="paper">Qog‘ozdagi javoblarni kiritish</button><button type="button" class="btn o" data-a="play">Shu telefonda o‘tkazish</button></div>`, () => list());
+      on('[data-a=paper]', () => sheet(k));
       on('[data-a=blog]', () => marks(k)); on('[data-a=play]', () => { sub = play({ into: o.into, name: k.name, age: k.age, place: 'class', haptic: o.haptic, random: o.random, save: (p, r) => o.api('level_save', Object.assign(who(k), { part: p, step: r.step, items: r.items, gaps: r.gaps, sec: r.sec })).then((x) => { k.levels = x.levels; }), onClose: () => { sub = null; if (!dead) card(id); } }); });
+    }
+    // the child's sheet: the teacher taps what is right; the right answer stands on the button, so no key is needed beside it
+    function sheet(k) {
+      const R = { math: new Set(), iq: new Set() }, zero = {}, saved = {}, ps = ['math', 'iq'];
+      set(`Varaq: ${first(k.name)}`, `<div class="dj-bd"><p>Bolaning varag‘iga qarang va <b>to‘g‘ri</b> javoblarini bosing. Tugmada to‘g‘ri javob yozilgan.</p>${ps.map((p) => `<div class="dj-bx" data-p="${p}"><h2>${PART[p].n}</h2><div class="dj-pp ${p}">${PAPER[p].map((x, i) => `<button type="button" aria-pressed="false" data-n="${i + 1}"><small>${i + 1}</small><b>${x[0]}</b></button>`).join('')}</div><button type="button" class="btn w s" data-z>Birortasi ham to‘g‘ri emas</button><p data-s>Hali belgilanmadi</p></div>`).join('')}</div><div class="dj-ft"><p data-e>Bola bir qismini qilmagan bo‘lsa, uni belgilamang.</p><button type="button" class="btn" data-a="ok" disabled>Saqlash</button></div>`, () => card(k.id));
+      const ok = host.querySelector('[data-a=ok]'), e = host.querySelector('[data-e]'), has = (p) => R[p].size > 0 || zero[p];
+      const paint = () => { ps.forEach((p) => { const b = host.querySelector(`[data-p=${p}]`), r = paper(p, R[p]); b.querySelectorAll('[data-n]').forEach((x) => { const v = R[p].has(Number(x.dataset.n)); x.classList.toggle('on', v); x.setAttribute('aria-pressed', v); }); b.querySelector('[data-z]').hidden = R[p].size > 0; b.querySelector('[data-z]').classList.toggle('pk', !!zero[p]); b.querySelector('[data-s]').textContent = has(p) ? `${OF} tadan ${R[p].size} tasi to‘g‘ri: ${r.step}-pog‘ona` : 'Hali belgilanmadi'; }); ok.disabled = !ps.some(has); };
+      ps.forEach((p) => { const b = host.querySelector(`[data-p=${p}]`); b.querySelectorAll('[data-n]').forEach((x) => { x.onclick = () => { const n = Number(x.dataset.n); if (!R[p].delete(n)) R[p].add(n); zero[p] = false; saved[p] = false; buzz(o, 'light'); paint(); }; }); b.querySelector('[data-z]').onclick = () => { zero[p] = !zero[p]; saved[p] = false; paint(); }; });
+      ok.onclick = async () => {
+        ok.disabled = true;
+        try { for (const p of ps) if (has(p) && !saved[p]) { const r = paper(p, R[p]), x = await o.api('level_save', Object.assign(who(k), { part: p, step: r.step, items: r.items, gaps: r.gaps, sec: 0 })); saved[p] = true; k.levels = x.levels; } } catch (err2) { if (dead) return; ok.disabled = false; e.className = 'dj-er'; e.textContent = bad(err2); return; }
+        buzz(o, 'success'); if (!dead) card(k.id);
+      };
     }
     function marks(k) {
       const old = (k.levels.blog && k.levels.blog.class) || {}, m = {};

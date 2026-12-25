@@ -566,7 +566,7 @@ textarea.in{min-height:64px;resize:vertical}
   // ---------- «Daraja testi» (../../mashq/daraja.js): blogging, math and IQ of every student ----------
   const levelBox = () => (S.data.levels ? '<button class="alert" type="button" data-levels style="border:0;text-align:left;width:100%"><div><b>Daraja testi</b><small>Blogging, matematika va mantiq: har bir o‘quvchi qaysi pog‘onada</small></div>' + ic('chev', 18) + '</button>' : '');
   let levelLoad = null, levelNow = null;
-  const levelReady = () => (window.Daraja ? Promise.resolve() : levelLoad || (levelLoad = new Promise((ok, no) => { const x = document.createElement('script'); x.src = '../../mashq/daraja.js?v=1'; x.onload = ok; x.onerror = () => { x.remove(); levelLoad = null; no(new Error('daraja')); }; document.head.append(x); })));
+  const levelReady = () => (window.Daraja ? Promise.resolve() : levelLoad || (levelLoad = new Promise((ok, no) => { const x = document.createElement('script'); x.src = '../../mashq/daraja.js?v=2'; x.onload = ok; x.onerror = () => { x.remove(); levelLoad = null; no(new Error('daraja')); }; document.head.append(x); })));
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-levels]'); if (!b || levelNow) return;
     if (!(await busy(b, () => levelReady().then(() => true)))) return;
