@@ -78,6 +78,7 @@
 .ob-w button,.ob .li{border:0;background:var(--soft);border-radius:16px;min-height:52px;padding:8px 12px;font-weight:650;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px}
 .ob .li{width:100%}
 .ob svg{flex:none}
+.ob .pm{display:inline-block;vertical-align:middle;margin:-4px 5px -2px 0}.ob .pm img{display:block;height:28px;width:83px}
 .ob-note{font-size:14px;color:var(--sub)}
 .ob-err{color:#B3261E;font-size:14px}
 .ob-wait{background:var(--soft);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
@@ -105,6 +106,11 @@
     x: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5.5 8.5 12l6.5 6.5"/></svg>',
   };
+  // Payme's own logo file, unaltered, from Payme's own site. Until it has loaded, or if it never does, the button keeps the word.
+  const LOGO = 'https://payme.uz/logo/payme-blue.svg';
+  let logoOk = false;
+  const pm = () => (logoOk ? `<span class="pm"><img src="${LOGO}" width="83" height="28" alt="Payme"></span>` : '<span class="pmw">Payme</span>');
+  if (typeof Image !== 'undefined') { const i = new Image(); i.onload = () => { logoOk = i.naturalWidth > 0; if (logoOk) document.querySelectorAll('.ob .pmw').forEach((x) => { x.outerHTML = pm(); }); }; i.src = LOGO; }
   const IMG = { base: 'base.webp', wave: 'wave.webp', giggle: 'giggle.webp', jar: 'jar-empty.webp', jarLow: 'jar-low.webp', jarFull: 'jar-full.webp', fish: 'fish.webp' };
   const img = (base) => Object.fromEntries(Object.entries(IMG).map(([k, f]) => [k, base + f]));
 
@@ -228,7 +234,7 @@ void main(){vec2 q=V.xy+p*V.zw;
     const waitBox = () => (v.wait ? `<div class="ob-wait" role="status"><b>Toʻlov kutilmoqda</b><span class="ob-note">Payme toʻlovni tasdiqlashi bilan ilova oʻzi ochiladi.</span><button type="button" class="li" data-a="check" style="background:#fff">Toʻladim, tekshirish</button></div>` : '');
     const errBox = () => (v.err ? `<p class="ob-err" role="alert">${esc(v.err)}</p>` : '');
 
-    const ways = () => `<button type="button" class="go" data-a="pay" ${v.busy ? 'disabled' : ''}>${v.busy ? 'Ochilmoqda…' : 'Payme orqali toʻlash'}</button>
+    const ways = () => `<button type="button" class="go" data-a="pay" ${v.busy ? 'disabled' : ''}>${v.busy ? 'Ochilmoqda…' : `${pm()} orqali toʻlash`}</button>
         <div class="ob-w"><button type="button" data-a="qr">${I.qr}QR kod</button><button type="button" data-a="card">${I.card}Karta bilan</button></div>`;
     const op = () => ((o.state || {}).operator ? '<button type="button" class="op" data-a="operator">Savol bormi? <u>Operatorga yozing</u></button>' : '');
     // «Onlayn oy»: one price, what it gives, three ways to pay
