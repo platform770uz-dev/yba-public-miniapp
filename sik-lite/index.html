@@ -684,7 +684,15 @@ a{color:var(--coral-t)}
         ['Bahodirning qo‘rquvi qachon qochib ketdi?', 'Tez aytishdan kulib yuborganda', 'Uyiga qaytib ketganda', 'Chiroqlar o‘chganda'],
         ['Endi navbat senga: o‘zing haqingda necha soniyada gapirib berasan?', '20 soniyada', '2 soniyada', '200 soniyada'],
       ] },
-    { n: 2, title: 'Men kimman va nima qilaman', small: 'dars/2s.jpg' },
+    { n: 2, title: 'Men kimman va nima qilaman', about: 'Bahodir uchta savol bilan o‘zini 15 soniyada tanishtirishni o‘rganadi.', len: '1:19', src: 'dars/2.mp4', img: 'dars/2.jpg', small: 'dars/2s.jpg', look: 1,
+      task: '15 soniyada o‘zing haqingda ayt: kimsan, nima qilasan, tomoshabinga nima berasan.',
+      quiz: [
+        ['O‘zingni tanishtirishda nechta savolga javob berasan?', 'Uchta', 'O‘nta', 'Yigirmata'],
+        ['«Nima qilaman?» savoliga qanday javob berasan?', 'Bitta asosiy ishni aytaman', 'Hamma ishimni sanayman', 'Jim turaman'],
+        ['Har javobga 5 soniya. 3 ta javobga necha soniya ketadi?', '15', '8', '53'],
+        ['Videoda nimani aytma?', 'Manzil va telefon raqamingni', 'Ismingni', 'Nima o‘rganayotganingni'],
+        ['Uchinchi savol qaysi?', 'Tomoshabinga nima beraman?', 'Soat necha bo‘ldi?', 'Telefonim qancha turadi?'],
+      ] },
     { n: 3, title: 'Mahsulotim va xaridorim', small: 'dars/3s.jpg' },
   ];
   const DARS = (() => { // { child id, or g for a guest: { lesson: [watched 0/1, best test %] } }
@@ -719,16 +727,19 @@ a{color:var(--coral-t)}
     };
   })();
   const isPupil = () => !!(S.child && (S.child.status === 'student' || online(S.child)));
+  // look: 1 = with the new look only: the steady pupils get it with that look, on their own day (obuna_settings.look_students_from).
+  // The staff open every lesson that exists, to see it before the families do.
   const lessonState = (l) => {
-    const [seen, pct] = DARS.get(l.n);
-    if (!l.src) return 'soon';
+    const [seen, pct] = DARS.get(l.n), staff = !!(S.data && S.data.role);
+    if (!l.src || (l.look && !staff && !(S.data && S.data.look))) return 'soon';
     if (pct >= PASS) return 'done';
-    if (!l.free && !isPupil()) return 'guest';
-    if (l.n > 1 && !l.lv && DARS.get(l.n - 1)[1] < PASS) return 'lock';
+    if (!l.free && !isPupil() && !staff) return 'guest';
+    if (l.n > 1 && !l.lv && !staff && DARS.get(l.n - 1)[1] < PASS) return 'lock';
     return seen ? 'test' : 'now';
   };
   // a lesson with lv: [1, 2] is only for children on these steps (../yol/yol.js); without it, for everybody
   const lessonsMine = () => LESSONS.filter((l) => !l.lv || (way() && l.lv.includes(window.Yol.read(kidId()).lv)));
+  const lessonThen = (l) => { const st = l && lessonState(l); return !l ? 'Hamma darslar tugadi' : st === 'soon' ? `${l.n}-dars tez orada chiqadi` : st === 'guest' ? `${l.n}-dars onlayn oyda ochiladi` : `${l.n}-dars ochildi`; };
   const lessonNext = () => lessonsMine().find((l) => ['now', 'test'].includes(lessonState(l)));
   function lessonNew() {
     const l = lessonNext(); if (!l) return '';
@@ -747,6 +758,7 @@ a{color:var(--coral-t)}
           <div class="btns">${st === 'now' ? btn('coral', 'play', 'Ko‘rish') : st === 'test' ? btn('line', 'play', 'Yana ko‘rish') + btn('coral', 'test', 'Test') : btn('line', 'play', 'Yana ko‘rish') + btn('line', 'test', 'Testni takrorlash')}</div></div></div>`;
       }
       if (st === 'done') return `<button class="vr seen" type="button" data-play="${l.n}"><span class="pic"><img src="${l.small}" alt=""></span><span class="t"><small>${l.n}-dars · ${l.len}</small><b>${esc(l.title)}</b><small class="g">Ko‘rildi · test ${pct}%</small></span><span class="st">${ic('check', 18)}</span></button>`;
+      if (st === 'now' || st === 'test') return `<button class="vr" type="button" data-play="${l.n}"><span class="pic"><img src="${l.small}" alt=""></span><span class="t"><small>${l.n}-dars · ${l.len}</small><b>${esc(l.title)}</b><small>Ko‘rish</small></span><span class="st">${ic('tri', 17)}</span></button>`; // the staff: more than one is open
       const why = { soon: 'Tez orada', guest: 'Faqat o‘quvchilar uchun', lock: `${l.n - 1}-dars testidan ${PASS}% oling — ochiladi` }[st];
       return `<div class="vr lock"><span class="pic"><img src="${l.small}" alt=""></span><span class="t"><small>${l.n}-dars</small><b>${esc(l.title)}</b><small>${why}</small></span><span class="st">${ic('lock', 17)}</span></div>`;
     }).join('');
@@ -819,9 +831,9 @@ a{color:var(--coral-t)}
       DARS.put(l.n, pct);
       const best = DARS.get(l.n)[1];
       if (uni()) v.innerHTML = window.Yagona.result({ ok, right: marks.filter(Boolean).length, of: marks.length, task: ok ? l.task : '', list: list.map((q) => q[0]), marks,
-        h: pct === 100 ? 'Barakalla! Hammasi to‘g‘ri' : ok ? 'Zo‘r! Videoni yaxshi tushunding' : 'Yana bir urinib ko‘r!', p: ok ? (next && next.src ? `${next.n}-dars ochildi.` : next ? `${next.n}-dars tez orada chiqadi.` : 'Hamma darslar tugadi.') : `Kerak: ${Math.ceil(marks.length * PASS / 100)} ta to‘g‘ri javob.` });
+        h: pct === 100 ? 'Barakalla! Hammasi to‘g‘ri' : ok ? 'Zo‘r! Videoni yaxshi tushunding' : 'Yana bir urinib ko‘r!', p: ok ? `${lessonThen(next)}.` : `Kerak: ${Math.ceil(marks.length * PASS / 100)} ta to‘g‘ri javob.` });
       else v.innerHTML = `${vpHead('Natija', `${l.n}-dars testi`)}<div class="qz"><div class="ring" style="background:conic-gradient(${ok ? 'var(--ok)' : 'var(--coral)'} ${pct}%,var(--line) 0)"><b>${pct}%</b></div>
-        <div class="res" role="status"><h2>${pct === 100 ? 'Barakalla! Hammasi to‘g‘ri' : ok ? 'Zo‘r! Videoni yaxshi tushunding' : 'Yana bir urinib ko‘r!'}</h2><p>${ok ? (next && next.src ? `${next.n}-dars ochildi` : next ? `${next.n}-dars tez orada chiqadi` : 'Hamma darslar tugadi') : best >= PASS ? `Eng yaxshi natijang: ${best}%` : `Videoni ${pct}% tushunding, kerak: ${PASS}%`}</p></div>
+        <div class="res" role="status"><h2>${pct === 100 ? 'Barakalla! Hammasi to‘g‘ri' : ok ? 'Zo‘r! Videoni yaxshi tushunding' : 'Yana bir urinib ko‘r!'}</h2><p>${ok ? lessonThen(next) : best >= PASS ? `Eng yaxshi natijang: ${best}%` : `Videoni ${pct}% tushunding, kerak: ${PASS}%`}</p></div>
         ${ok && l.task ? `<div class="task"><span class="pl">${ic('cam', 22)}</span><span><b>Endi navbat senga!</b>${esc(l.task)}</span></div>` : ''}
         <div class="list">${list.map((q, i) => `<div class="it"><span class="m1${marks[i] ? '' : ' no'}">${ic(marks[i] ? 'check' : 'close', 15)}</span><span>${esc(q[0])}</span></div>`).join('')}</div>
         ${ok ? '<button class="btn coral" type="button" data-a="back">Tayyor</button>' : '<button class="btn coral" type="button" data-a="again">Videoni qayta ko‘rish</button><button class="btn line" type="button" data-a="retry">Testni qayta topshirish</button>'}</div>`;
