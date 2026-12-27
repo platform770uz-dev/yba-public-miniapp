@@ -161,6 +161,10 @@
   const chips = (l) => `<span class="dj-chips">${[['blog', 'Blog'], ['math', 'Mat.'], ['iq', 'IQ']].map(([p, t]) => { const r = main(l, p); return `<i class="${p}${r ? ' on' : ''}"><b>${r ? r.step : '–'}</b>${t}</i>`; }).join('')}</span>`;
   const MON = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
   const day = (iso) => { const d = new Date(Date.parse(iso) + 5 * 3600000); return isNaN(d) ? '' : `${d.getUTCDate()}-${MON[d.getUTCMonth()]}`; }; // Tashkent
+  // at home once a week: the server sends the day of the next try («next») while a part waits
+  const dm = (d) => `${Number(d.slice(8, 10))}-${MON[Number(d.slice(5, 7)) - 1]}`, next = (l, p) => { const d = l && l[p] && l[p].home && l[p].home.next; return /^\d{4}-\d\d-\d\d/.test(d || '') ? d : ''; };
+  const wait = (l) => { const w = ['math', 'iq'].filter((p) => next(l, p)); return w.length === 2 && next(l, 'math') === next(l, 'iq') ? `Keyingi urinish: ${dm(next(l, 'math'))}` : w.map((p) => `${PART[p].n}: keyingi urinish ${dm(next(l, p))}`).join('. '); };
+  const NOBALL = 'Bu test uchun ball berilmaydi: u faqat pog‘onani ko‘rsatadi.';
   const result = (p, l, more) => {
     const r = main(l, p), other = r && l[p].class && l[p].home && l[p].home.at > l[p].class.at ? l[p].home : null;
     return `<div class="dj-res"><div class="h"><b>${PART[p].n}</b><span>${r ? `${r.step}-pog‘ona` : 'hali yo‘q'}</span></div>${stairs(p, r ? r.step : 0)}${r ? `<p>${PART[p].s[r.step]}</p>${say(p, r) ? `<p class="m">${esc(say(p, r))}</p>` : ''}${r.note ? `<p class="m">Ustoz: ${esc(r.note)}</p>` : ''}<p class="m">${p === 'blog' ? `${blogSum(r.marks || {})} / 10 ball` : `${Number(r.of)} tadan ${Number(r.right)} tasi to‘g‘ri`} · ${l[p].class ? 'darsda' : 'uyda'}, ${day(r.at)}${other ? ` · uyda: ${other.step}-pog‘ona` : ''}</p>` : ''}${more || ''}</div>`;
@@ -177,7 +181,7 @@
     // closing in the middle loses the part, so it is asked first
     const leave = (back) => { set(`<div class="dj-end"><h1>To‘xtatamizmi?</h1><p>Bu qismning javoblari saqlanmaydi.</p><button type="button" class="btn" data-a="no">Davom etaman</button><button type="button" class="btn o" data-a="yes">To‘xtatish</button></div>`); on('[data-a=no]', back); on('[data-a=yes]', close); };
     function intro() {
-      set(`<div class="dj-top"><button type="button" class="dj-x" data-a="x" aria-label="Yopish">${X}</button></div><div class="dj-end">${bear('-w')}<h1>Salom, ${esc(name || 'do‘stim')}!</h1><p>${parts.map((p) => `<b>${PART[p].n}</b>: ${OF} ta savol`).join('<br>')}</p><p>Shoshilma. Javobni bilmasang, «Bilmayman»ni bos. Bu baho emas: qaysi mashqdan boshlashni bilib olamiz.</p><button type="button" class="btn" data-a="go">Boshlash</button></div>`, 'dj-q');
+      set(`<div class="dj-top"><button type="button" class="dj-x" data-a="x" aria-label="Yopish">${X}</button></div><div class="dj-end">${bear('-w')}<h1>Salom, ${esc(name || 'do‘stim')}!</h1><p>${parts.map((p) => `<b>${PART[p].n}</b>: ${OF} ta savol`).join('<br>')}</p><p>Shoshilma. Javobni bilmasang, «Bilmayman»ni bos. Bu baho emas: qaysi mashqdan boshlashni bilib olamiz.</p>${o.place === 'home' ? `<p>${NOBALL}</p>` : ''}<button type="button" class="btn" data-a="go">Boshlash</button></div>`, 'dj-q');
       on('[data-a=x]', close); on('[data-a=go]', (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Ochilmoqda...'; ready().then(() => { if (!dead) part(0); }).catch(() => { b.disabled = false; b.textContent = 'Internet yo‘q. Qayta urinish'; }); });
     }
     function part(n) {
@@ -199,7 +203,7 @@
         set(`<div class="dj-end">${bear('')}<h1>${PART[p].n} tugadi!</h1><p data-s>Javoblar saqlanmoqda...</p><button type="button" class="btn" data-a="go" disabled>Davom etish</button></div>`, 'dj-q');
         const b = host.querySelector('[data-a=go]'), s = host.querySelector('[data-s]');
         Promise.resolve().then(() => o.save && o.save(p, r)).then(() => { if (dead) return; s.textContent = more ? `Endi keyingi qism, ${PART[parts[n + 1]].n}: yana ${OF} ta savol.` : 'Hamma savol tugadi.'; b.disabled = false; b.textContent = more ? 'Davom etish' : 'Tayyor'; b.onclick = () => part(n + 1); if (!more) part(n + 1); })
-          .catch((e) => { if (dead) return; s.className = 'dj-er'; s.textContent = e && e.text ? e.text : 'Saqlanmadi. Internetni tekshiring, javoblar yo‘qolmaydi.'; b.disabled = false; b.textContent = 'Qayta saqlash'; b.onclick = go; });
+          .catch((e) => { if (dead) return; if (e && e.code === 'week') { s.textContent = 'Bu qism shu hafta topshirilgan, birinchi natija saqlanib qoladi.'; b.disabled = false; b.textContent = more ? 'Davom etish' : 'Tayyor'; b.onclick = () => part(n + 1); return; } s.className = 'dj-er'; s.textContent = e && e.text ? e.text : 'Saqlanmadi. Internetni tekshiring, javoblar yo‘qolmaydi.'; b.disabled = false; b.textContent = 'Qayta saqlash'; b.onclick = go; });
       }; go();
     }
     function done() {
@@ -271,13 +275,19 @@
   }
 
   /* ---------- the parent ---------- */
-  const card = (l, name) => { style(); const any = l && ORDER.some((p) => main(l, p)); return `<div class="dj"><button type="button" class="dj-card" data-daraja><b class="h">Daraja testi</b>${any ? chips(l) : ''}<span class="p">${any ? 'Farzandingiz qaysi pog‘onada va keyin nima qilish kerak' : `${esc(first(name) || 'Farzandingiz')} matematika va mantiqda qaysi pog‘onada? 20 ta savol, taxminan 10 daqiqa`}</span></button></div>`; };
+  const card = (l, name) => { style(); const any = l && ORDER.some((p) => main(l, p)); return `<div class="dj"><button type="button" class="dj-card" data-daraja><b class="h">Daraja testi</b>${any ? chips(l) : ''}<span class="p">${any ? `Farzandingiz qaysi pog‘onada va keyin nima qilish kerak${wait(l) ? `. ${wait(l)}` : ''}` : `${esc(first(name) || 'Farzandingiz')} matematika va mantiqda qaysi pog‘onada? 20 ta savol, taxminan 10 daqiqa`}</span></button></div>`; };
   function parent(o) {
     const host = layer('Daraja testi', o); let l = o.levels || {}, dead = false, sub = null;
+    // only the parts that may be taken today: the other one of a test left in the middle, or both a week later
+    const can = () => ['math', 'iq'].filter((p) => !next(l, p));
+    const again = () => {
+      const c = can(), w = wait(l), old = c.some((p) => main(l, p)), b = !c.length ? '' : `<button type="button" class="btn" data-a="play">${c.length === 2 ? (old ? 'Testni uyda takrorlash' : 'Testni boshlash: 20 ta savol') : `${PART[c[0]].n}: ${OF} ta savol`}</button>`;
+      return `${b}${w ? `<div class="dj-bx sky" data-wait><h2>${w}</h2><p>Testni uyda haftasiga bir marta topshirish mumkin. ${NOBALL} Ball kundalik vazifa uchun yig‘iladi.</p></div>` : `<p>${NOBALL}</p>`}`;
+    };
     const draw = () => {
-      host.innerHTML = `<div class="dj-in dj-up"><div class="dj-top w"><button type="button" class="dj-x" data-a="x" aria-label="Yopish">${X}</button><b class="t">${esc(first(o.child.name))}: daraja testi</b></div><div class="dj-bd">${result('math', l)}${result('iq', l)}<button type="button" class="btn" data-a="play">${main(l, 'math') || main(l, 'iq') ? 'Testni uyda takrorlash' : 'Testni boshlash: 20 ta savol'}</button>${result('blog', l, l.blog ? '' : '<p class="m">Bu qismni ustoz darsda baholaydi: bola 30 soniya kameraga gapirib, buyumni sotadi. Uyda shuni mashq qiling.</p>')}<p>Farzandingiz o‘zi yechsin, yordam bermang: shunda mashqlar unga mos bo‘ladi. Pog‘ona baho, IQ raqami yoki tashxis emas.</p></div></div>`; host.scrollTop = 0;
+      host.innerHTML = `<div class="dj-in dj-up"><div class="dj-top w"><button type="button" class="dj-x" data-a="x" aria-label="Yopish">${X}</button><b class="t">${esc(first(o.child.name))}: daraja testi</b></div><div class="dj-bd">${result('math', l)}${result('iq', l)}${again()}${result('blog', l, l.blog ? '' : '<p class="m">Bu qismni ustoz darsda baholaydi: bola 30 soniya kameraga gapirib, buyumni sotadi. Uyda shuni mashq qiling.</p>')}<p>Farzandingiz o‘zi yechsin, yordam bermang: shunda mashqlar unga mos bo‘ladi. Pog‘ona baho, IQ raqami yoki tashxis emas.</p></div></div>`; host.scrollTop = 0;
       host.querySelector('[data-a=x]').onclick = () => { api.stop(); if (o.onClose) o.onClose(l); };
-      host.querySelector('[data-a=play]').onclick = () => { sub = play({ into: o.into, name: o.child.name, age: o.child.age, place: 'home', haptic: o.haptic, random: o.random, save: (p, r) => o.save(p, r).then((x) => { l = x.levels; }), onClose: () => { sub = null; if (!dead) draw(); } }); };
+      const go = host.querySelector('[data-a=play]'); if (go) go.onclick = () => { sub = play({ into: o.into, name: o.child.name, age: o.child.age, place: 'home', parts: can(), haptic: o.haptic, random: o.random, save: (p, r) => o.save(p, r).then((x) => { l = x.levels; }, (e) => { if (e && e.levels) l = e.levels; throw e; }), onClose: () => { sub = null; if (!dead) draw(); } }); };
     };
     const api = { el: host, back() { if (sub) { const b = sub.el.querySelector('[data-a=x]'); if (b) b.click(); return true; } return false; }, stop() { dead = true; if (sub) sub.stop(); host.remove(); } };
     draw(); return api;

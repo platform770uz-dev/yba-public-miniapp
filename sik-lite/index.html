@@ -849,7 +849,7 @@ a{color:var(--coral-t)}
   $('homeBody').addEventListener('click', (e) => { if (e.target.closest('[data-obuna]')) { haptic('light'); obunaPrepay(); } });
   // «Daraja testi» (../mashq/daraja.js): the same test as in the teacher's cabinet, for the students of the course
   let levelLoad = null;
-  const levelReady = () => (window.Daraja ? Promise.resolve() : levelLoad || (levelLoad = new Promise((ok, no) => { const x = document.createElement('script'); x.src = '../mashq/daraja.js?v=2'; x.onload = ok; x.onerror = () => { x.remove(); levelLoad = null; no(new Error('daraja')); }; document.head.append(x); })));
+  const levelReady = () => (window.Daraja ? Promise.resolve() : levelLoad || (levelLoad = new Promise((ok, no) => { const x = document.createElement('script'); x.src = '../mashq/daraja.js?v=3'; x.onload = ok; x.onerror = () => { x.remove(); levelLoad = null; no(new Error('daraja')); }; document.head.append(x); })));
   function levelCard(c) {
     const all = S.data.level_tests; if (!all || !c.open || c.status !== 'student') return '';
     if (!window.Daraja) { if (!S.levelAsked) { S.levelAsked = true; levelReady().then(renderHome).catch(() => {}); } return ''; }
@@ -858,7 +858,9 @@ a{color:var(--coral-t)}
   function openLevels() {
     const c = S.child; if (S.sheets.length) return; haptic('light');
     const m = window.Daraja.parent({ child: { id: c.id, name: c.name, age: c.age }, levels: S.data.level_tests[c.id] || {}, haptic, onClose: () => closeSheet(),
-      save: (part, r) => api('level_save', { child: c.id, part, step: r.step, items: r.items, gaps: r.gaps, sec: r.sec }).then((x) => { S.data.level_tests[c.id] = x.levels; return x; }) });
+      save: (part, r) => api('level_save', { child: c.id, part, step: r.step, items: r.items, gaps: r.gaps, sec: r.sec }).then((x) => { S.data.level_tests[c.id] = x.levels; return x; })
+        // taken this week already, on another phone: the page learns the day of the next try
+        .catch((e) => { if (e.code !== 'week') throw e; return api('state').then((d) => { if (d.level_tests) { S.data.level_tests = d.level_tests; e.levels = d.level_tests[c.id]; } }, () => {}).then(() => { throw e; }); }) });
     m.el.back = m.back; m.el.stop = () => { m.stop(); renderHome(); }; S.sheets.push(m.el); syncBack();
   }
   function renderHome() {
@@ -2083,7 +2085,7 @@ const plans = [Q.has('held') ? { id: 'oy', days: 30, som: 201000, then: 300000, 
         if (action === 'obuna_undo') Object.assign(M.ob[0], { open: false, until: null, last: null });
         return ok({ people: M.ob, settings: { enabled: true, free_until: '2027-01-06T00:00:00+05:00', defer_days: 5, plans: [{ id: 'oy', days: 30, som: 600000 }] } });
       }
-      case 'level_save': { const l = (M.levels = M.levels || {}), k = (l[b.child] = Object.assign({}, l[b.child])); k[b.part] = { home: { at: new Date().toISOString(), step: b.step, gaps: b.gaps, of: b.items.length, right: b.items.filter((x) => x[2]).length } }; return ok({ levels: k }); }
+      case 'level_save': { const l = (M.levels = M.levels || {}), k = (l[b.child] = Object.assign({}, l[b.child])); if (k[b.part]) return fail('week'); k[b.part] = { home: { next: new Date(Date.now() + 7 * 86400000 + 5 * 3600000).toISOString().slice(0, 10), at: new Date().toISOString(), step: b.step, gaps: b.gaps, of: b.items.length, right: b.items.filter((x) => x[2]).length } }; return ok({ levels: k }); }
       case 'state': return ok({ level_tests: Q.has('levels') ? M.levels || {} : null, look: Q.has('look') ? 1 : 0, reels_on: Q.has('reels') ? 1 : 0, reels: Q.has('reels') ? M.reels : null, me: { id: 1, name: 'Dilnoza Karimova', first: 'Dilnoza', phone: M.phone }, role: M.role, way: M.way || null, children: M.kids, bookings: M.bookings, referral: M.kids.length ? { code: 'JBQGW3', link: 'https://t.me/SuperIntellektBot?start=r_JBQGW3', invited: 2, paid: 1, coins: 500, friend_discount: 20000 } : null, money: { balance: M.balance }, unread: M.notices.filter((n) => !n.read_at).length, pending: M.pending, card: null, pay_start: M.role ? null : { som: 99000, days: 30 }, price: 99000, center: M.settings.center, prices: M.settings.prices, start: M.kids.length ? null : M.start || null, start_free: !!(M.start && M.start.free), operator: 'example', bot: 'SuperIntellektBot', levels: [0, 150, 350, 600, 900], level_names: SKILLS.map((s) => s[1]), coin_som: 100, discount_max_pct: 10, month_cap: 60000, now: nowIso });
       case 'onboard': {
         if (!String(b.child_name || '').trim() || !b.age) fail('child');
