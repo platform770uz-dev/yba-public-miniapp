@@ -262,14 +262,16 @@
     ['Ko‘rish va foiz', 'Sonlar zerikarli', 'Layk va foizni hisoblaydi', 1, 'Shaxsiy test, har kuni 5 topshiriq', 'Har kuni 5 daqiqa matematika'],
     ['Reklama hisobi', 'Narxni bilmaydi', 'Xarajat va foydani hisoblaydi', 1, 'Topshiriqlarda. Biznes uchun rolik kursda'],
   ];
+  // o.first = { som, course, until }: the price of the first month for who pays before the last day; only when the server says so
+  const firstBy = (x) => { if (!x || !(Date.parse(x.until) > Date.now())) return ''; const d = new Date(Date.parse(x.until) + 5 * 3600000); return `<p class="z-fst"><b>${d.getUTCDate()}-${MON[d.getUTCMonth()]}gacha</b> to‘lasangiz, asosiy kursning birinchi oyi ${sum(x.course)} emas, <b>${sum(x.som)} so‘m</b>.</p>`; };
   function pay(o) {
     const f = read(o.child).f, tried = !!(f && f.n);
     return {
       cls: 'zi',
       top: (done) => `<div class="z sky">${done ? stairs({ at: 1, w: 26, pose: 'giggle', fw: 17, fy: 5 }) : stairs({ at: tried ? 3 : 0, boy: tried ? 3 : 0, icons: 1, lock: 3, x0: tried ? 0 : 24, w: 24, g: 12, h: [0, 12, 19, 26, 33, 40], goal: 'gz', gw: 21 })}</div><div class="z-floor" style="background:#1C1D21"></div>`,
       start: (x) => `<div class="z"><h1>${tried ? 'Bahodir uddaladi. Endi farzandingiz navbati' : 'Kameradan qo‘rqishdan blogerlikkacha'}</h1></div>
-        <p class="z-lead">Birinchi qadamlar uchun 30 kunlik onlayn mashq va markazda 1 ta demo dars.</p>
-        <div class="z-pr"><b>${sum(x.som)} <small>so‘m</small></b><span>${x.days} kun + 1 demo dars<i>, </i><br>bir martalik to‘lov</span></div>
+        <p class="z-lead${o.first ? ' f' : ''}">Birinchi qadamlar uchun 30 kunlik onlayn mashq va markazda 1 ta demo dars.</p>
+        <div class="z-pr"><b>${sum(x.som)} <small>so‘m</small></b><span>${x.days} kun + 1 demo dars<i>, </i><br>bir martalik to‘lov</span></div>${firstBy(o.first)}
         ${x.ways}${x.err}${x.wait}
         ${x.film ? `<div class="z"><button type="button" class="z-film" data-a="film"><img src="${o.film}" alt=""><span class="c"><span>Birinchi video dars<small>Bepul, 1 daqiqa</small></span><i>${I.play}</i></span></button></div>` : ''}
         <div class="z">${seats(o.seats)}</div>

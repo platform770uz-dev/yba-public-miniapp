@@ -101,6 +101,8 @@
 .ob.zi .ob-b{padding:16px 16px calc(18px + env(safe-area-inset-bottom));gap:12px}
 .ob.zi h1{font-weight:800;letter-spacing:-.024em;font-size:clamp(27px,8.1vw,34px);line-height:1.06}
 .ob.zi .z-lead{font-size:16px;line-height:1.35}
+.ob.zi .z-fst{font-size:15px;line-height:1.35;color:#1C1D21;background:#FFF1C9;border-radius:14px;padding:9px 12px}.ob.zi .z-fst b{font-weight:800;white-space:nowrap}
+@media(max-height:660px){.ob.zi .z-lead.f{display:none}}
 .ob.zi .z-pr{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}.ob.zi .z-pr b{font-size:clamp(34px,10.4vw,42px);line-height:.95;font-weight:900;letter-spacing:-.04em;white-space:nowrap}.ob.zi .z-pr b small{font-size:.5em;font-weight:800;letter-spacing:-.02em}.ob.zi .z-pr span{font-size:14px;line-height:1.25;color:#5D5F68;font-weight:500;text-align:right}
 .ob.zi .go{min-height:62px;border-radius:20px;font-size:19px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;justify-content:center}
 .ob.zi .go .pm{margin:0 9px 0 0}.ob.zi .go .pm img{height:32px;width:95px}.ob.zi .go .pmw{margin-right:6px}
