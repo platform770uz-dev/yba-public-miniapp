@@ -361,6 +361,7 @@ void main(){vec2 q=V.xy+p*V.zw;
       if (a === 'start') { stop(); if (o.onOpened) o.onOpened(o.state); }
     };
     el.oninput = (e) => { if (e.target.id === 'obName') v.name = e.target.value; };
+    if (o.now && !o.child && o.ask) v.view = 'who'; // the link «To‘lovga o‘tish» of a personal chat: the price was said there
     draw();
     return { stop };
   }

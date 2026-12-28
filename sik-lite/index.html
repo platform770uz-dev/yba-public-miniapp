@@ -324,7 +324,7 @@ a{color:var(--coral-t)}
 <nav class="tabs" id="tabs" hidden><div id="tabRow"></div></nav>
 <div class="toast" id="toast"></div>
 
-<script src="../obuna/obuna.js?v=14"></script>
+<script src="../obuna/obuna.js?v=15"></script>
 <script>
 (() => {
   'use strict';
@@ -1865,7 +1865,7 @@ a{color:var(--coral-t)}
         },
         film: S.data.start_free ? () => { if (way()) wayStep('film'); openLesson(1); } : null,
         ...(way() ? { way: window.Yol.pay({ math: mathOn(), reels: !!S.data.reels_on, child: c ? c.id : 'g', seats: S.data.way.seats, first: S.data.way.first, film: 'dars/1.jpg' }), retry: () => { S.ob = null; S.wayPay = false; S.wayAgain = true; obunaGate(); window.scrollTo(0, 0); } } : {}),
-        member: c ? null : memberSheet,
+        member: c ? null : memberSheet, now: !!S.payNow,
       } : {}),
       kids: S.data.children.map((k) => ({ id: k.id, name: k.name })),
       onKid: (id) => { S.obStart = false; S.child = S.data.children.find((k) => k.id === id) || S.child; store.set('sa_child', S.child.id); $('v-obuna').hidden = true; S.ob = null; renderAll(); wakeOrSleep(false); },
@@ -1983,6 +1983,7 @@ a{color:var(--coral-t)}
       const rest = new URLSearchParams(location.search); rest.delete('go');
       try { history.replaceState(null, '', location.pathname + (rest.toString() ? `?${rest}` : '') + location.hash); } catch (e) {}
     }
+    if (go === 'pay') S.wayPay = S.payNow = true; // the payment link: no tasks before it
     S.tab = ['lessons', 'wallet', 'profile', 'staff'].includes(go) ? go : d.role && !d.children.length ? 'staff' : 'home';
     if (go === 'book' && !startPlan(S.child)) S.obTrial = true;
     renderAll(); setTab(S.tab);
