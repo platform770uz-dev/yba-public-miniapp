@@ -49,7 +49,7 @@
       <div class="z-hero"><div class="hd"><div><h1>${esc(o.name)}: ${o.level}-daraja</h1><p>${esc(now[1])}. ${next ? `Yana ${o.need} ball, va ${esc(next[1].toLowerCase())}.` : 'Eng yuqori daraja!'}</p></div></div>
         ${Y().stairs({ at: o.level, w: 27, pose: o.state === 'up' ? 'giggle' : 'blink', set: o.skills.map((x) => S(P[x[0]])), h: [0, 20, 29, 38, 47, 56], fw: 15, fy: 4, say: o.state === 'up' ? 'Zo‘r!' : 'Zzz...', over: 1 })}<div class="z-floor"></div>
         <div class="ft"><button type="button" class="z-ink${o.dz.lock ? ' o' : ''}" id="dzBtn"><span><b>${o.dz.t}</b><small>${o.dz.s}</small></span>${S(P[o.dz.icon])}</button></div></div>
-      ${o.mid || ''}${o.math ? `<button type="button" class="u-mt z4" id="mathBtn">${S(P.calc)}<span><b>Matematika</b><small>${o.math}</small></span>${S('<path d="M9 5l7 7-7 7"/>')}</button>` : ''}
+      ${o.mid || ''}${o.math ? `<button type="button" class="u-mt z4" id="mathBtn">${S(P.calc)}<span><b>Matematika</b><small>${o.math}</small></span>${S('<path d="M9 5l7 7-7 7"/>')}</button>` : ''}${o.tez ? `<button type="button" class="u-mt z5" id="tezBtn">${S(P.mic)}<span><b>Dars uyga vazifasi</b><small id="tezText">${o.tez}</small></span>${S('<path d="M9 5l7 7-7 7"/>')}</button>` : ''}
       <div class="z-tl">${o.tiles.map(([k, c, ico, t, s, attr]) => `<button type="button" class="z${c}" ${attr || `data-qa="${k}"`}>${S(P[ico])}<span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div>${o.reel || ''}</div>${o.body || ''}`;
   }
   // the head of a screen: its name beside who it is about, standing on the black line

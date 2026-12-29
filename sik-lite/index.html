@@ -335,7 +335,7 @@ a{color:var(--coral-t)}
   const MOCK_AS = Q.get('mock') || '';
   const API = 'https://uzivivmrixstxjvzkksz.supabase.co/functions/v1/sik-lite/api/';
   const TRAINER = '../tez-aytish/';
-  const MASHQ = '../mashq/mashq.js?v=2', YOL = '../yol/yol.js?v=9';
+  const MASHQ = '../mashq/mashq.js?v=2', YOL = '../yol/yol.js?v=10';
   const QR_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
 
   const $ = (id) => document.getElementById(id);
@@ -886,8 +886,9 @@ a{color:var(--coral-t)}
     } else {
       dz = `<button class="dz" id="dzBtn" type="button"><span><b>${esc(c.name)} · bugungi vazifa</b><span class="s">1 tez aytish · 30 soniya · +5…8 ball</span></span><span class="mic">${ic('mic')}</span></button>`;
     }
+    const tez = tezCard(c);
     if (online(c)) { (way() ? renderWayHome : renderOnline)(c, dz); return; }
-    if (uni()) el.innerHTML = window.Yagona.home({ name: c.name, level: c.level, skills: SKILLS, need, strip: window.Obuna.strip(c.obuna), state: c.open && c.dz_today ? 'up' : 'sleep', mid: isNew ? trialFlowHtml(c) : '', body: levelCard(c) + (isNew ? '' : lessonCard(c)), math: c.open && mathOn() ? mathText(c) : '', reel: reelInfo(c) ? window.Yagona.reelCard(reelInfo(c)) : '',
+    if (uni()) el.innerHTML = window.Yagona.home({ name: c.name, level: c.level, skills: SKILLS, need, strip: window.Obuna.strip(c.obuna), state: c.open && c.dz_today ? 'up' : 'sleep', mid: isNew ? trialFlowHtml(c) : '', body: levelCard(c) + (isNew ? '' : lessonCard(c)), math: c.open && mathOn() ? mathText(c) : '', tez: c.tez && c.open ? 'Tez aytish va kurashchi' : '', reel: reelInfo(c) ? window.Yagona.reelCard(reelInfo(c)) : '',
       dz: !c.open ? { t: 'Super Ayiq uxlayapti', s: c.status === 'trial' ? (needsDay(c) ? 'Sinov darsi kunini tanlang' : 'Asosiy kursda davom etamiz') : (S.data.pending || []).length ? 'To‘lov tekshirilmoqda' : 'To‘lovdan keyin uyg‘onadi', icon: 'lock', lock: 1 }
         : c.dz_today ? { t: `Bugun bajarildi, +${c.dz_today.points} ball`, s: c.dz_today.stars < 3 ? `${c.dz_today.stars} ta yulduz. Yana urinib ko‘ring` : '3 ta yulduz. Ertaga yangisi', icon: c.dz_today.stars < 3 ? 'mic' : 'ok' } : { t: 'Bugungi tez aytish', s: '30 soniya, 8 ballgacha', icon: 'mic' },
       tiles: [['', 3, 'film', 'Video darslar', lessonNext() ? `${lessonNext().n}-darsni ko‘ring` : 'Hammasi ko‘rildi', 'data-tab-go="lessons"'], ['rating', 2, 'cup', 'Reyting', c.rank ? `Hozir ${c.rank}-o‘rin` : 'O‘rningizni ko‘ring'], ['b2b', 4, 'case', 'Buyurtmalar', `Bu oy ${c.month_points} / ${c.b2b_points} ball`], ['invite', 5, 'gift', 'Do‘st taklifi', `+${S.data.referral ? S.data.referral.coins : 500} tanga`]] });
@@ -902,6 +903,7 @@ a{color:var(--coral-t)}
         <button class="shop" type="button" id="shopBtn">${ic('bag', 22)}Do‘kon<em>tez orada</em></button>
       </div>
       ${dz}
+      ${tez}
       ${levelCard(c)}
       ${lessonNew()}
       <div class="qa">
@@ -914,6 +916,7 @@ a{color:var(--coral-t)}
     if (el.querySelector('[data-daraja]')) el.querySelector('[data-daraja]').addEventListener('click', openLevels);
     bindTrialFlow();
     $('dzBtn').addEventListener('click', onDz);
+    bindTez(c);
     bindReel();
     if ($('mathBtn')) $('mathBtn').addEventListener('click', () => { haptic('light'); openYol('math'); });
     if ($('walletCard')) $('walletCard').addEventListener('click', () => setTab('wallet'));
@@ -927,6 +930,27 @@ a{color:var(--coral-t)}
     if (dayBtn) dayBtn.addEventListener('click', () => openSlots(null));
   }
 
+  // ---------- Tez aytish of the lessons at the centre (c.tez: the student there; only while the server gives it) ----------
+  // The homework of the last lesson and the wrestler open in the trainer; how much is left is asked after the screen is drawn.
+  const tezCard = (c) => (c.tez && c.open ? `<button class="dz" id="tezBtn" type="button"><span><b>Dars uyga vazifasi</b><span class="s" id="tezText">Tez aytish va kurashchi</span></span><span class="mic">${ic('mic')}</span></button>` : '');
+  function bindTez(c) {
+    const b = $('tezBtn'); if (!b) return;
+    b.addEventListener('click', async () => {
+      haptic('medium');
+      if (MOCK) { location.href = `${TRAINER}?mock&kc=1&si=1`; return; }
+      const r = await busy(b, () => api('tez_open', { child: c.id })); if (!r) return;
+      location.href = `${TRAINER}?kc=1&si=1&s=${encodeURIComponent(r.student)}`;
+    });
+    const say = (t) => { const x = $('tezText'); if (x) x.textContent = t; };
+    if (S.tezLeft && S.tezLeft.id === c.tez) { say(S.tezLeft.t); return; }
+    if (MOCK) { say('3 ta qoldi, muddat: 2-yanvar'); return; }
+    fetch('https://trxnsqpdekokqvtefxlt.supabase.co/functions/v1/tez-aytish-profile/homework', { method: 'POST', headers: { 'x-telegram-init-data': tg.initData, 'content-type': 'application/json' }, body: JSON.stringify({ studentId: c.tez }) })
+      .then((r) => r.json()).then((d) => {
+        if (!d || !d.ok) return;
+        const t = d.state === 'open' && d.left ? `${d.left} ta qoldi${d.dueLabel ? `, muddat: ${d.dueLabel}` : ''}` : d.state === 'done' ? 'Hammasi aytildi' : '';
+        if (t) { S.tezLeft = { id: c.tez, t }; say(t); }
+      }).catch(() => {});
+  }
   // ---------- the paid online month: films, tongue twisters, the IQ test, and the lessons at the centre behind a lock ----------
   function renderOnline(c, dz) {
     const el = $('homeBody'), m = mashqRead(c.id), tw = Object.values(m.tw).filter(Boolean).length, iq = Math.max(0, ...Object.values(m.iq)), l = lessonNext(), b = bookingOf(c), day = needsDay(c);
@@ -1432,8 +1456,10 @@ a{color:var(--coral-t)}
     // he has earned; for the owner — every teacher, who teaches whom, payouts.
     v.innerHTML = `<div class="row"><h1 class="h2">Boshqaruv</h1><span class="tag coral">${role === 'owner' ? 'Egasi' : role === 'admin' ? 'Administrator' : 'Ustoz'}</span></div>
       <button class="btn light" type="button" id="teacherBtn">${role === 'owner' ? '👩‍🏫 Ustozlar: o‘quvchilar, ulush va to‘lovlar' : '👤 Ustoz profili: o‘quvchilarim va daromadim'}</button>
+      ${S.data.one_bot ? '<button class="btn light" type="button" id="tezStaff">🎙 Tez aytish darsi: guruh, «Keldi», ovoz tekshiruvi</button>' : ''}
       <div class="chips">${tabs.map((t) => `<button type="button" data-st="${t}" class="${t === S.staffTab ? 'on' : ''}">${STAFF_LABEL[t]}</button>`).join('')}</div>
       <div id="staffBody" style="display:flex;flex-direction:column;gap:12px"></div>`;
+    if ($('tezStaff')) $('tezStaff').addEventListener('click', () => { haptic('light'); location.href = MOCK ? `${TRAINER}?mock&role=teacher&si=1` : `${TRAINER}?si=1`; });
     $('teacherBtn').addEventListener('click', () => { haptic('light'); location.href = MOCK ? `ustoz/?mock${role === 'owner' ? '=owner' : ''}` : 'ustoz/'; });
     v.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', () => { S.staffTab = b.dataset.st; haptic('light'); renderStaff(); }));
     ({ lessons: staffLessons, payments: staffPayments, obuna: staffObuna, families: staffFamilies, coins: staffCoins, reels: staffReels, rating: staffRating, settings: staffSettings, people: staffPeople })[S.staffTab]($('staffBody'));
@@ -1945,11 +1971,13 @@ a{color:var(--coral-t)}
     if (S.tab === 'profile') renderProfile();
     if (!S.obPrepay) obunaGate();
   }
+  // A second account of a student's family (shared) opens on the student, not on an unpaid entry of its own kept from before.
+  const savedChild = (d) => { const id = store.get('sa_child', ''), k = d.children.find((c) => c.id === id); return k && k.status === 'new' && d.children.some((c) => c.shared) ? '' : id; };
   async function refresh() {
     const d = await busy(null, () => api('state'));
     if (!d) return;
     S.data = d;
-    const saved = store.get('sa_child', '');
+    const saved = savedChild(d);
     S.child = d.children.find((c) => S.child && c.id === S.child.id) || d.children.find((c) => c.id === saved) || d.children.find((c) => c.open) || d.children[0] || null;
     renderAll(); wakeOrSleep(false);
   }
@@ -1972,7 +2000,7 @@ a{color:var(--coral-t)}
     S.data = d;
     if (d.look) try { await uniReady(); } catch (e) { d.look = 0; }
     if (d.way) try { await yolReady(); } catch (e) { d.way = null; } // without it: the window and the home as they were
-    const saved = store.get('sa_child', '');
+    const saved = savedChild(d);
     S.child = d.children.find((c) => c.id === saved) || d.children.find((c) => c.open) || d.children[0] || null;
     $('loading').remove();
     if (MOCK) $('app').insertAdjacentHTML('afterbegin', `<div class="mockbar">Namuna ma’lumotlar (Telegram’dan tashqarida)${MOCK_AS ? ` · ${esc(MOCK_AS)}` : ''}</div>`);
@@ -2087,7 +2115,7 @@ const plans = [Q.has('held') ? { id: 'oy', days: 30, som: 201000, then: 300000, 
         return ok({ people: M.ob, settings: { enabled: true, free_until: '2027-01-06T00:00:00+05:00', defer_days: 5, plans: [{ id: 'oy', days: 30, som: 600000 }] } });
       }
       case 'level_save': { const l = (M.levels = M.levels || {}), k = (l[b.child] = Object.assign({}, l[b.child])); if (k[b.part]) return fail('week'); k[b.part] = { home: { next: new Date(Date.now() + 7 * 86400000 + 5 * 3600000).toISOString().slice(0, 10), at: new Date().toISOString(), step: b.step, gaps: b.gaps, of: b.items.length, right: b.items.filter((x) => x[2]).length } }; return ok({ levels: k }); }
-      case 'state': return ok({ level_tests: Q.has('levels') ? M.levels || {} : null, look: Q.has('look') ? 1 : 0, reels_on: Q.has('reels') ? 1 : 0, reels: Q.has('reels') ? M.reels : null, me: { id: 1, name: 'Dilnoza Karimova', first: 'Dilnoza', phone: M.phone }, role: M.role, way: M.way || null, children: M.kids, bookings: M.bookings, referral: M.kids.length ? { code: 'JBQGW3', link: 'https://t.me/SuperIntellektBot?start=r_JBQGW3', invited: 2, paid: 1, coins: 500, friend_discount: 20000 } : null, money: { balance: M.balance }, unread: M.notices.filter((n) => !n.read_at).length, pending: M.pending, card: null, pay_start: M.role ? null : { som: 99000, days: 30 }, price: 99000, center: M.settings.center, prices: M.settings.prices, start: M.kids.length ? null : M.start || null, start_free: !!(M.start && M.start.free), operator: 'example', bot: 'SuperIntellektBot', levels: [0, 150, 350, 600, 900], level_names: SKILLS.map((s) => s[1]), coin_som: 100, discount_max_pct: 10, month_cap: 60000, now: nowIso });
+      case 'state': if (Q.has('tez')) M.kids.forEach((c) => { c.tez = 'x'; }); if (Q.has('shared') && M.kids.length === 1) { M.kids[0].shared = true; M.kids.push({ ...M.kids[0], id: 'dup', name: 'Ali', status: 'new', open: false, shared: false, tez: null, points: 0, obuna: { phase: 'closed', open: false, fresh: true, plans: [{ id: 'start', som: 99000, days: 30, start: true }] } }); } return ok({ ...(Q.has('tez') ? { one_bot: 1 } : {}), level_tests: Q.has('levels') ? M.levels || {} : null, look: Q.has('look') ? 1 : 0, reels_on: Q.has('reels') ? 1 : 0, reels: Q.has('reels') ? M.reels : null, me: { id: 1, name: 'Dilnoza Karimova', first: 'Dilnoza', phone: M.phone }, role: M.role, way: M.way || null, children: M.kids, bookings: M.bookings, referral: M.kids.length ? { code: 'JBQGW3', link: 'https://t.me/SuperIntellektBot?start=r_JBQGW3', invited: 2, paid: 1, coins: 500, friend_discount: 20000 } : null, money: { balance: M.balance }, unread: M.notices.filter((n) => !n.read_at).length, pending: M.pending, card: null, pay_start: M.role ? null : { som: 99000, days: 30 }, price: 99000, center: M.settings.center, prices: M.settings.prices, start: M.kids.length ? null : M.start || null, start_free: !!(M.start && M.start.free), operator: 'example', bot: 'SuperIntellektBot', levels: [0, 150, 350, 600, 900], level_names: SKILLS.map((s) => s[1]), coin_som: 100, discount_max_pct: 10, month_cap: 60000, now: nowIso });
       case 'onboard': {
         if (!String(b.child_name || '').trim() || !b.age) fail('child');
         const id = `c${M.kids.length + 1}`;

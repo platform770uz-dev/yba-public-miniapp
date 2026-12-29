@@ -1033,6 +1033,8 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
   // Super Intellekt Kids: @SuperIntellektBot opens the trainer for the child's one daily tongue twister (?lite=1&c=<child>);
   // the server picks the tongue twister, and the stars go to the child's bear in the Mini App ../sik-lite/.
   const lite = query.has('lite');
+  // One bot: the profile, the homework and the teacher's lesson opened inside @SuperIntellektBot (?si=1); «back» leads to the bear.
+  const inside = query.has('si'), goBear = () => { try { stopVoice(); } catch (e) {} location.href = '../sik-lite/'; };
   const liteChild = /^[0-9a-f-]{36}$/i.test(query.get('c') || '') ? query.get('c') : '';
 
   const store = {
@@ -2321,7 +2323,7 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
       ? k.family.map((f) => `<div class="t-row"><span class="t-who"><b>${esc(f.name || 'Ismsiz')}</b><small>${f.username ? `@${esc(f.username)} · ` : ''}${f.ack ? 'tushunarli ✓' : 'hali tasdiqlamagan'}</small></span>`
         + `<button class="t-btn" type="button" data-t="lunlink" data-id="${f.telegramId}">Uzish</button></div>`).join('')
       : '<p class="t-sub" style="margin-top:10px">Hali hech kim ulanmagan.</p>';
-    return `${h}<p class="t-sub">Shu havolani ota-onaga yuboring. Ochishganda farzand darsga kelgani, dars natijasi va uyga vazifa @kidscast_bot orqali keladi.</p>`
+    return `${h}<p class="t-sub">Shu havolani ota-onaga yuboring. Ochishganda farzand darsga kelgani, dars natijasi va uyga vazifa ${/SuperIntellekt/.test((teach.link && teach.link.url) || '') ? '@SuperIntellektBot' : '@kidscast_bot'} orqali keladi.</p>`
       + `<p class="t-url">${esc(k.url)}</p><div class="t-btns"><button class="pill primary" type="button" data-t="lshare">Yuborish</button><button class="pill" type="button" data-t="lcopy">Nusxa olish</button></div>`
       + `${who}<button class="t-link" type="button" data-t="lrotate">Yangi havola (eskisi ishlamay qoladi)</button>`
       + (k.botReady ? '' : '<p class="t-sub">Bot hali sozlanmagan: xabarlar keyinroq ketadi.</p>') + '</div>';
@@ -2926,7 +2928,7 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
   async function initFamily() {
     try {
       // The profile needs only the mass; the homework also needs the tongue twisters and the narrator samples.
-      const [me, s] = await Promise.all([papi('me'), api('session').catch((e) => { state.teachError = e.message; return null; })]);
+      const [me, s] = await Promise.all([papi('me'), api('session', { tez: inside }).catch((e) => { state.teachError = e.message; return null; })]);
       prof.kids = Array.isArray(me.kids) ? me.kids : [];
       if (s) {
         state.isAdmin = !!s.isAdmin;
@@ -2941,7 +2943,7 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
       return welcome('error', e.code === 'invalid_or_expired_init_data' ? 'Sessiya eskirdi: Mini Appʼni yopib, qayta oching.' : `Serverga ulanib boʻlmadi (${e.message}). Internetni tekshirib, qayta urinib koʻring.`);
     }
     renderDiag();
-    if (!prof.kids.length) return welcome('info', 'Bu yerda farzandingizning «Tez aytish» profili chiqadi. Avval oʻqituvchidan shaxsiy havolani oling va uni @kidscast_bot ichida oching.');
+    if (!prof.kids.length) return welcome('info', 'Bu yerda farzandingizning «Tez aytish» profili chiqadi. Avval oʻqituvchidan shaxsiy havolani oling va uni oching.');
     welcome('info', 'Profil ochilmoqda…');
     const want = query.get('s'), kid = prof.kids.find((k) => k.id === want) || prof.kids[0];
     if (query.has('hw') && state.twisters.length) return startHomework(kid.id);
@@ -3171,6 +3173,7 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
     paintTotals();
     renderDiag();
     if (!inTelegram && !mock) return welcome('info', 'Bu trenajyor Telegram ichida ishlaydi. Uni botdagi tugma orqali och.');
+    if (inside) try { if (inTelegram && tg.BackButton) { tg.BackButton.onClick(goBear); tg.BackButton.show(); } } catch (e) {}
     if (family) return initFamily();
     if (lite) return initLite();
     // On a slow connection say so instead of a silent «Yuklanmoqda…».
@@ -3180,7 +3183,7 @@ window.TezHolo={KG_MIN:KG_MIN,KG_TOP:KG_TOP,KG_MAX:KG_MAX,COLORS:COLORS,create:c
       // The profile function tells whether this account is linked to students (then the welcome card offers «Profil»).
       // The start does not wait for it.
       papi('me').then((p) => { if (p && Array.isArray(p.kids)) { prof.kids = p.kids; paintProfPill(); renderDiag(); } }).catch(() => {});
-      const [s, t] = await Promise.all([api('session'), tapi('state').catch((e) => { state.teachError = e.message; return null; })]);
+      const [s, t] = await Promise.all([api('session', { tez: inside }), tapi('state').catch((e) => { state.teachError = e.message; return null; })]);
       state.isAdmin = !!s.isAdmin; state.sttReady = !!(s.sttReady ?? s.speechReady); state.provider = s.sttProvider || '';
       state.sessionStt = state.sttReady;
       state.twisters = Array.isArray(s.twisters) ? s.twisters : [];
