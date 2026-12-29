@@ -335,7 +335,7 @@ a{color:var(--coral-t)}
   const MOCK_AS = Q.get('mock') || '';
   const API = 'https://uzivivmrixstxjvzkksz.supabase.co/functions/v1/sik-lite/api/';
   const TRAINER = '../tez-aytish/';
-  const MASHQ = '../mashq/mashq.js?v=2', YOL = '../yol/yol.js?v=8';
+  const MASHQ = '../mashq/mashq.js?v=2', YOL = '../yol/yol.js?v=9';
   const QR_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
 
   const $ = (id) => document.getElementById(id);
@@ -1334,9 +1334,9 @@ a{color:var(--coral-t)}
     const max = d.month_cap || Math.round((d.prices.course_price * (d.discount_max_pct || 10)) / 100);
     const bal = d.money ? d.money.balance : 0;
     v.innerHTML = `
-      ${uni() ? `<h1 class="h2">Hamyon</h1>${window.Yagona.money({ bal, pay: canPay(c), name: c.name, coins: c.coins, som: c.coins_som, rate: d.coin_som || 100 })}` : `<div class="row"><h1 class="h2">Hamyon</h1>${d.children.length > 1 ? `<span class="pill gray">${esc(c.name)}</span>` : ''}</div>
+      ${uni() ? `<h1 class="h2">Hamyon</h1>${window.Yagona.money({ bal, own: d.money ? d.money.own : 0, pay: canPay(c), name: c.name, coins: c.coins, som: c.coins_som, rate: d.coin_som || 100 })}` : `<div class="row"><h1 class="h2">Hamyon</h1>${d.children.length > 1 ? `<span class="pill gray">${esc(c.name)}</span>` : ''}</div>
       <div class="card"><small>Balans · o‘qish uchun oldindan to‘lov</small><strong class="${bal < 0 ? 'neg' : ''}">${bal < 0 ? '−' : ''}${sum(Math.abs(bal))} so‘m</strong>
-        <div class="row"><small>${bal < 0 ? 'Qarz: to‘lov kerak' : 'O‘qish oylari shu balansdan yechiladi'}</small>${canPay(c) ? '<button type="button" id="topUp">Payme orqali to‘lash</button>' : ''}</div></div>`}
+        <div class="row"><small>${bal < 0 ? 'Qarz: to‘lov kerak' : d.money && d.money.own > 0 ? `Shundan ${sum(d.money.own)} so‘m onlayn oy va demo dars uchun` : 'O‘qish oylari shu balansdan yechiladi'}</small>${canPay(c) ? '<button type="button" id="topUp">Payme orqali to‘lash</button>' : ''}</div></div>`}
       ${(d.pending || []).length ? `<div class="box soft">${d.pending.map((x) => `<div class="row"><p style="margin:0;color:var(--ink2)">${x.method === 'cash' ? '💵 Naqd to‘lov kutilmoqda' : '⏳ Chek tekshirilmoqda'}: <b>${sum(x.amount)} so‘m</b></p>${x.method === 'cash' ? `<button class="btn sm line" type="button" data-pc="${esc(x.id)}">Bekor qilish</button>` : ''}</div>`).join('')}${d.pending.some((x) => x.method === 'cash') ? '<p>Naqd pulni markazda administratorga topshiring — u tasdiqlagach balansga tushadi.</p>' : ''}</div>` : ''}
       ${uni() ? '' : `<div class="coinc"><div><small>Tanga · ${esc(c.name)}</small><strong>${sum(c.coins)} tanga</strong><small>≈ ${sum(c.coins_som)} so‘m · 1 tanga = ${d.coin_som || 100} so‘m</small></div>
         ${c.coins > 0 ? '<button class="btn sm coral" type="button" id="c2m">Balansga</button>' : `<button class="shop" type="button" id="shopBtn2" style="width:64px;height:64px">${ic('bag', 20)}Do‘kon</button>`}</div>`}
@@ -1362,7 +1362,7 @@ a{color:var(--coral-t)}
     if ($('c2m')) $('c2m').addEventListener('click', () => openC2M(c));
     api('money').then((m) => {
       const box = $('mlist'); if (!box) return;
-      S.data.money = { balance: m.balance }; S.data.pending = m.pending;
+      S.data.money = { balance: m.balance, own: m.own }; S.data.pending = m.pending;
       box.innerHTML = moneyListHtml(m.lines); bindMoneyList(box, m.lines);
     }).catch((e) => { const box = $('mlist'); if (box) box.innerHTML = `<p class="empty">${esc(errText(e))}</p>`; });
     const r = await busy(null, () => api('history', { child: c.id }));
